@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed, pending team review |
+| **Status** | Accepted |
 | **Date** | 2026-11-02 |
 | **Deciders** | Anthony Vydysh (proposal); Nicolas Mesti as software architect and the team to review |
 

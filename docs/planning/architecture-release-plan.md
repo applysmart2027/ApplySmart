@@ -1,6 +1,6 @@
 # Architecture Release plan
 
-Release: Architecture, due 2026-11-17 (Week 10), 25% of the course grade. Plan drafted 2026-11-02 by Anthony Vydysh. Status: proposed; the team has not yet accepted ADR-0006 to ADR-0008. This plan covers Anthony's part of the release and the decisions his part depends on; each teammate plans their own part.
+Release: Architecture, due 2026-11-17 (Week 10), 25% of the course grade. Plan drafted 2026-11-02 by Anthony Vydysh. Status: the team accepted ADR-0006 to ADR-0008 (decision O4). This plan covers Anthony's part of the release and the decisions his part depends on; each teammate plans their own part.
 
 ## 1. Goals
 
@@ -136,8 +136,8 @@ Anthony assembles the report. His own sections are:
 
 - O1 Decided 2026-11-13: seeded student accounts with session sign-in and sign-out, no registration (SCRUM-332).
 - O2 Decided 2026-11-09: Anthony builds the backend scaffold in `backend/` and `compose.yaml` (SCRUM-322). Nicolas leads backend integration in the report's responsibility matrix and is fine with this.
-- O3 How the React build is served on AWS: from S3 behind CloudFront with `/api/` routed to the load balancer, or by the backend container. Either way the browser must see one origin for the session cookie (ADR-0007). This changes the deployment diagram.
-- O4 Whether ADR-0006 to ADR-0008 are accepted, changed or replaced. Since 2026-11-09 the backend is built on them while the team review is still open.
+- O3 Decided 2026-11-29: the React build is served from S3 behind CloudFront, which forwards `/api/` to the load balancer, so the browser sees one origin for the session cookie (ADR-0009).
+- O4 Decided, recorded 2026-11-29: the team accepted ADR-0006 to ADR-0008.
 - O5 Decided 2026-11-13. D5: the six statuses stay as they are (Saved, Applied, Interview, Offer, Rejected, Withdrawn). D6: contact name and contact email are both optional.
 - O6 Decided 2026-11-15: once the list comes from the API, the details, edit and delete screens keep their prototype behaviour on the loaded records. The edit and delete screens and the known limitations say changes there are not saved. Backend update and delete stay a stretch goal.
 
