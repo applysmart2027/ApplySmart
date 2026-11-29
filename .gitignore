@@ -31,3 +31,8 @@ __pycache__/
 
 # Uploaded resumes when the backend runs without Docker
 backend/resume_files/
+
+# Terraform state holds secrets; the lock file is committed
+.terraform/
+*.tfstate
+*.tfstate.*
