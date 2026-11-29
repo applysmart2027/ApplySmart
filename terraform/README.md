@@ -10,12 +10,13 @@ This folder builds the ApplySmart environment on AWS that ADR-0009 describes, in
 | `compute.tf` | The ECR repository, the ECS cluster, the backend task and service, the load balancer and the log group |
 | `delivery.tf` | The frontend bucket and the CloudFront distribution that serves it and forwards `/api/*` to the load balancer |
 | `outputs.tf` | The app URL, the ECR repository URL, the frontend bucket name and the CloudFront distribution ID |
+| `deploy.ps1` | Builds the backend image and pushes it to ECR |
 
-The backend task runs the migrations and creates the sample students each time it starts, as `compose.yaml` does locally.
+The backend task runs the migrations and creates the sample students each time it starts, as `compose.yaml` does locally, then serves the API with gunicorn instead of Django's development server. The matching worker runs as a thread inside each gunicorn process, so it needs no service of its own.
 
 ## Prerequisites
 
-- Terraform 1.10 or later and AWS CLI v2.
+- Terraform 1.10 or later, AWS CLI v2 and Docker Desktop.
 - An AWS CLI profile named `applysmart`, signed in to the project account with `aws login --profile applysmart --region us-east-2`. The provider accepts only the project account, so a profile for any other account fails before anything is created. The account allows regional services only in us-east-2.
 
 ## Check, create and destroy
@@ -30,6 +31,16 @@ terraform destroy
 ```
 
 `terraform plan` lists what will be created without creating it. `terraform apply` takes about 15 to 25 minutes, mostly for RDS and CloudFront, and prints the outputs at the end. Run `terraform destroy` the same day, because the stack bills by the hour while it exists.
+
+## Push the backend image
+
+After `terraform apply`, run this from this folder in PowerShell:
+
+```powershell
+.\deploy.ps1
+```
+
+It builds `backend/` for the x86 platform Fargate uses, signs Docker in to ECR and pushes the image as `latest`. The ECR sign-in lives in a temporary Docker config folder that the script deletes afterwards, because the token is too large for the Windows credential store. The ECS service keeps retrying its task until the image exists, so the backend starts a minute or two after the push.
 
 ## Cost while running
 
@@ -50,5 +61,4 @@ These figures come from the [AWS Pricing Calculator estimate](https://calculator
 - The state file, `terraform.tfstate`, stays in this folder and is never committed. It holds the database password. Only the person who holds it can change or destroy the environment, and deleting it while resources exist means removing them by hand in the AWS console.
 - The database is created empty and is deleted with everything else, so no data survives a destroy.
 - CloudFront reaches the load balancer over HTTP; only the browser to CloudFront connection uses HTTPS.
-- The backend does not read `DJANGO_CSRF_TRUSTED_ORIGINS` yet, so signing in on AWS fails Django's CSRF check until it does.
 - The backend allows any host name, because load balancer health checks address the task by its IP. Only CloudFront can reach the load balancer.

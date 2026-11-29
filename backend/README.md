@@ -144,6 +144,8 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `POSTGRES_PASSWORD` | Yes | |
 | `DJANGO_DEBUG` | No | Off; set `1` to turn on |
 | `DJANGO_ALLOWED_HOSTS` | No | Empty; a comma-separated list |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | No | Empty; a comma-separated list of full origins such as `https://example.cloudfront.net`. Needed on AWS, where Django sees HTTP but the browser uses HTTPS |
+| `DJANGO_SECURE_COOKIES` | No | Off; set `1` to send the session and CSRF cookies over HTTPS only, as on AWS |
 | `POSTGRES_DB` | No | `applysmart` |
 | `POSTGRES_USER` | No | `applysmart` |
 | `POSTGRES_HOST` | No | `localhost` |

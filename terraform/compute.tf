@@ -57,9 +57,9 @@ resource "aws_ecs_task_definition" "backend" {
     name      = "backend"
     image     = "${aws_ecr_repository.backend.repository_url}:latest"
     essential = true
-    # Same start-up as compose.yaml; both management commands are safe to rerun.
-    # TODO(SCRUM-442): replace runserver with a production server once one is approved.
-    command      = ["sh", "-c", "python manage.py migrate && python manage.py seed_students && python manage.py runserver 0.0.0.0:8000"]
+    # Migrates and seeds like compose.yaml (both are safe to rerun), then runs gunicorn.
+    # The matching worker is a thread inside each gunicorn process, so it needs no service of its own.
+    command      = ["sh", "-c", "python manage.py migrate && python manage.py seed_students && exec gunicorn applysmart.wsgi --bind 0.0.0.0:8000 --workers 2 --access-logfile -"]
     portMappings = [{ containerPort = 8000 }]
     environment = [
       { name = "POSTGRES_HOST", value = aws_db_instance.main.address },
@@ -69,6 +69,7 @@ resource "aws_ecs_task_definition" "backend" {
       # Only CloudFront can reach the load balancer, which limits what this allows.
       { name = "DJANGO_ALLOWED_HOSTS", value = "*" },
       { name = "DJANGO_CSRF_TRUSTED_ORIGINS", value = "https://${aws_cloudfront_distribution.main.domain_name}" },
+      { name = "DJANGO_SECURE_COOKIES", value = "1" },
     ]
     secrets = [
       { name = "POSTGRES_PASSWORD", valueFrom = aws_ssm_parameter.db_password.arn },
