@@ -33,16 +33,17 @@ terraform destroy
 
 ## Cost while running
 
-These are estimates for us-east-2, not measured bills.
+These figures come from the [AWS Pricing Calculator estimate](https://calculator.aws/#/estimate?id=ef87ec8a9e6d19037ecee4f063862d433389ee73) for us-east-2, dated 2026-11-29. They are estimates, not measured bills. The monthly column assumes the stack runs all month (730 hours); each deploy only keeps it up for a few hours before `terraform destroy`.
 
-| Resource | Estimate per hour |
-|---|---|
-| Application Load Balancer | $0.03 |
-| RDS db.t4g.micro with 20 GB of storage | $0.02 |
-| Public IPv4 addresses, three in use | $0.015 |
-| One Fargate task, 0.25 vCPU and 0.5 GB | $0.012 |
-| CloudFront, S3, SQS, SSM and CloudWatch Logs at demo traffic | under $0.01 |
-| Total | about $0.08, or $2 a day |
+| Resource | Per month | Per hour |
+|---|---|---|
+| Application Load Balancer | $16.44 | $0.023 |
+| RDS PostgreSQL db.t4g.micro, Single-AZ, 20 GB gp2 | $13.98 | $0.019 |
+| Public IPv4 addresses, three in use | $10.95 | $0.015 |
+| One Fargate task, 0.25 vCPU and 0.5 GB | $9.01 | $0.012 |
+| CloudWatch Logs (1 GB) and ECR (1 GB) | $0.60 | under $0.001 |
+| CloudFront, S3, SQS and SSM at demo traffic | within the free tier | $0 |
+| Total | $50.98 | about $0.07, or $1.70 a day |
 
 ## Known limitations
 
