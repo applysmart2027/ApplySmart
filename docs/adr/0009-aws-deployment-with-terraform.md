@@ -8,13 +8,13 @@
 
 ## Context
 
-ADR-0008 moved the AWS deployment to the Elaboration Release. The app must run on AWS for the Elaboration Release on 2026-12-08 and the defence on 2026-12-14, where cloud computing is a pass gate graded on security, scalability and cost. The project has its own AWS account on the free plan, with $100 in credits, and a budget of about $12 to $20 for the term.
+ADR-0008 moved the AWS deployment to the Elaboration Release. The app must run on AWS for the Elaboration Release on 2026-12-08 and the defence on 2026-12-14, where cloud computing is a pass gate graded on security, scalability and cost. The project has its own AWS account with $120 in credits, a hard spend limit of $30 a month, and a budget of about $12 to $20 for the term. The account allows regional services such as VPC, RDS and ECS only in its home region, us-east-2.
 
 Sign-in uses a Django session cookie, so the browser must load the React app and call `/api/` from one origin (ADR-0007). Plan decision O3 asked whether that origin is CloudFront in front of S3 or the backend container. Two things drive cost: a NAT gateway bills about $33 a month on its own, and every other resource bills by the hour while it exists.
 
 ## Decision
 
-Terraform in `terraform/` builds the whole environment in us-east-1 and destroys it again:
+Terraform in `terraform/` builds the whole environment in us-east-2 and destroys it again:
 
 | Part | AWS service |
 |---|---|
@@ -48,4 +48,4 @@ There is no continuous deployment. The team runs two test deploys and one final 
 
 ## References
 
-ADR-0007 (one origin for the session cookie). ADR-0008 (AWS as the deployment target). Decision O3 in section 10 of `docs/planning/architecture-release-plan.md`. The hourly figures are estimates for us-east-1 and are checked in the AWS Pricing Calculator before the first apply.
+ADR-0007 (one origin for the session cookie). ADR-0008 (AWS as the deployment target). Decision O3 in section 10 of `docs/planning/architecture-release-plan.md`. The hourly figures are estimates for us-east-2 and are checked in the AWS Pricing Calculator before the first apply.
