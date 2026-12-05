@@ -73,6 +73,8 @@ Every app has the same five files, one per layer of ADR-0006.
 
 `api.py` calls `services.py`. `services.py` calls `domain.py` and `repository.py`. `repository.py` uses `models.py` and builds objects from `domain.py`. `domain.py` imports none of the other four.
 
+An app that calls an outside service keeps that call in one extra file, so tests can pass the service a test double. `applications/comprehend.py` is the only code that calls Amazon Comprehend, and `resumes/storage.py` is the only code that stores resume files.
+
 ## Common changes
 
 | Change | Where |
@@ -169,4 +171,5 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 - Resume versions can be uploaded and listed, not renamed, made primary, replaced or deleted, and no endpoint returns a stored file.
 - Uploaded resumes are not parsed: every version stays `Processing`. Text extraction, sorting into sections and the scanned-image check from use case extension 2.a come with parsing.
 - Files are stored on local disk. Private S3 storage on AWS (ADR-0008) needs a second `FileStorage` class.
+- `applications.services.import_job_posting` finds the job title, employer, location, deadline and skills in pasted posting text, but no endpoint calls it yet. It calls Amazon Comprehend in us-east-2 with the AWS credentials boto3 finds, and reports the service as unavailable when there are none. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`.
 - There is no registration, password reset or account page. The sample students are the only accounts.

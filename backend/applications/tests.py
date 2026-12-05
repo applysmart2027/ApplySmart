@@ -3,7 +3,14 @@ from datetime import date
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 
-from .domain import ApplicationRecord, ApplicationValidationError, Contact
+from . import services
+from .domain import (
+    ApplicationRecord,
+    ApplicationValidationError,
+    Contact,
+    ExtractedPosting,
+    PostingExtractionError,
+)
 
 
 def record(**changes):
@@ -147,3 +154,125 @@ class ApplicationRecordsApiTests(TestCase):
         self.client.force_login(self.daniel)
 
         self.assertEqual(self.client.get('/api/applications/').json(), [])
+
+
+POSTING = """Junior Cloud Developer
+Northwind Logistics is hiring in Mississauga, Ontario.
+You will build services in Python and Django on AWS, and work with JavaScript and SQL.
+Application deadline: January 15, 2027. Start date: May 3, 2027.
+"""
+
+
+def entity(entity_type, text, posting=POSTING):
+    return {'Type': entity_type, 'Text': text, 'BeginOffset': posting.index(text)}
+
+
+POSTING_ENTITIES = [
+    entity('ORGANIZATION', 'Northwind Logistics'),
+    entity('LOCATION', 'Mississauga, Ontario'),
+    entity('ORGANIZATION', 'AWS'),
+    entity('DATE', 'January 15, 2027'),
+    entity('DATE', 'May 3, 2027'),
+]
+
+
+class PostingExtractionRulesTests(SimpleTestCase):
+    def test_all_fields_are_found_in_a_full_posting(self):
+        self.assertEqual(
+            ExtractedPosting.from_entities(POSTING, POSTING_ENTITIES),
+            ExtractedPosting(
+                job_title='Junior Cloud Developer',
+                employer='Northwind Logistics',
+                location='Mississauga, Ontario',
+                deadline=date(2027, 1, 15),
+                skills=['Python', 'JavaScript', 'SQL', 'Django', 'AWS'],
+            ),
+        )
+
+    def test_fields_not_found_are_left_empty(self):
+        posting = 'Data Analyst\nJoin Lakeshore Credit Union. Apply by spring.'
+        entities = [
+            entity('ORGANIZATION', 'Lakeshore Credit Union', posting),
+            entity('DATE', 'spring', posting),
+        ]
+
+        self.assertEqual(
+            ExtractedPosting.from_entities(posting, entities),
+            ExtractedPosting('Data Analyst', 'Lakeshore Credit Union', '', None, []),
+        )
+
+    def test_a_date_without_a_deadline_word_is_not_the_deadline(self):
+        posting = 'Software Tester\nHarbourfront Health. Start date: May 3, 2027.'
+        entities = [
+            entity('ORGANIZATION', 'Harbourfront Health', posting),
+            entity('DATE', 'May 3, 2027', posting),
+        ]
+
+        self.assertEqual(ExtractedPosting.from_entities(posting, entities).deadline, None)
+
+    def test_skills_match_whole_names_only(self):
+        posting = 'Web Developer\nWe use JavaScript and PostgreSQL, and value excellent C# skills.'
+
+        self.assertEqual(
+            ExtractedPosting.from_entities(posting, []).skills,
+            ['JavaScript', 'C#', 'PostgreSQL'],
+        )
+
+    def test_text_with_no_job_details_has_no_fields(self):
+        recipe = 'Banana bread\nMash three ripe bananas and stir in the flour.'
+
+        with self.assertRaises(PostingExtractionError) as raised:
+            ExtractedPosting.from_entities(recipe, [])
+
+        self.assertEqual(raised.exception.reason, 'no fields found')
+
+
+class FakeComprehend:
+    def __init__(self, entities=(), unavailable=False):
+        self.entities = list(entities)
+        self.unavailable = unavailable
+        self.calls = 0
+
+    def detect_entities(self, text):
+        self.calls += 1
+        if self.unavailable:
+            raise PostingExtractionError('service unavailable')
+        return self.entities
+
+
+class ImportJobPostingServiceTests(SimpleTestCase):
+    def reason(self, posting_text, client):
+        with self.assertRaises(PostingExtractionError) as raised:
+            services.import_job_posting(posting_text, client)
+        return raised.exception.reason
+
+    def test_posting_is_turned_into_extracted_fields(self):
+        extracted = services.import_job_posting(POSTING, FakeComprehend(POSTING_ENTITIES))
+
+        self.assertEqual(extracted.employer, 'Northwind Logistics')
+        self.assertEqual(extracted.deadline, date(2027, 1, 15))
+
+    def test_empty_or_too_long_text_never_reaches_comprehend(self):
+        comprehend = FakeComprehend(POSTING_ENTITIES)
+
+        self.assertEqual(self.reason('', comprehend), 'empty')
+        self.assertEqual(self.reason('  \n ', comprehend), 'empty')
+        self.assertEqual(self.reason('x' * 20_001, comprehend), 'too long')
+        self.assertEqual(comprehend.calls, 0)
+
+    def test_text_at_the_length_limit_is_accepted(self):
+        posting = POSTING.ljust(20_000)
+
+        self.assertEqual(
+            services.import_job_posting(posting, FakeComprehend(POSTING_ENTITIES)).employer,
+            'Northwind Logistics',
+        )
+
+    def test_unavailable_comprehend_is_reported_to_the_student(self):
+        reason = self.reason(POSTING, FakeComprehend(unavailable=True))
+
+        self.assertEqual(reason, 'service unavailable')
+        self.assertEqual(
+            PostingExtractionError(reason).message,
+            "The posting can't be read right now. Try again, or fill in the fields yourself.",
+        )

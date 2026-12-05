@@ -1,5 +1,6 @@
 from . import repository
-from .domain import ApplicationRecord, Contact
+from .comprehend import ComprehendClient
+from .domain import ApplicationRecord, Contact, ExtractedPosting, check_posting_text
 
 
 def create_application_record(student, draft):
@@ -11,6 +12,13 @@ def create_application_record(student, draft):
 
 def list_application_records(student):
     return repository.list_for_owner(student)
+
+
+def import_job_posting(posting_text, client=ComprehendClient()):
+    """Raises PostingExtractionError with the reason of the use case extension that applies."""
+    check_posting_text(posting_text)
+    entities = client.detect_entities(posting_text)
+    return ExtractedPosting.from_entities(posting_text, entities)
 
 
 def _build_record(student, draft):
