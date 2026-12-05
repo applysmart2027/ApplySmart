@@ -15,3 +15,6 @@ class ApplicationRecordModel(models.Model):
     notes = models.TextField(blank=True)
     resume_id = models.TextField(blank=True)
     resume_name = models.TextField(blank=True)
+    location = models.TextField(blank=True, default='')
+    posting_text = models.TextField(blank=True, default='')
+    skills = models.JSONField(default=list, blank=True)

@@ -40,6 +40,9 @@ class ApplicationDraft:
     notes: str
     contact_name: str
     contact_email: str
+    location: str
+    posting_text: str
+    skills: list[str]
 
 
 class ApplicationValidationError(Exception):
@@ -63,6 +66,10 @@ class ApplicationRecord:
     resume_id: str
     resume_name: str
     notes: str
+    # Filled when the student imports a posting; Matching reads them through get_posting_details.
+    location: str
+    posting_text: str
+    skills: list[str]
 
     # Same rules and messages as the frontend's validation.ts. Change both together.
     def validate(self):

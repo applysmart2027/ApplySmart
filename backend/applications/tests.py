@@ -1,9 +1,13 @@
 from datetime import date
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 
+from accounts.domain import Student
+
 from . import services
+from .comprehend import ComprehendClient
 from .domain import (
     ApplicationRecord,
     ApplicationValidationError,
@@ -26,6 +30,9 @@ def record(**changes):
         'resume_id': 'res-1',
         'resume_name': 'Software resume, September 2026.pdf',
         'notes': '',
+        'location': '',
+        'posting_text': '',
+        'skills': [],
     }
     return ApplicationRecord(**(fields | changes))
 
@@ -82,6 +89,9 @@ NEW_APPLICATION = {
     'notes': 'Referred by a classmate.',
     'contactName': 'Priya Raman',
     'contactEmail': 'priya.raman@northwind.example',
+    'location': 'Mississauga, Ontario',
+    'postingText': 'Junior Cloud Developer\nNorthwind Logistics is hiring in Mississauga.',
+    'skills': ['Python', 'AWS'],
 }
 
 
@@ -109,10 +119,17 @@ class ApplicationRecordsApiTests(TestCase):
         optional = ['postingUrl', 'resumeId', 'resumeName', 'notes', 'contactName', 'contactEmail']
         blank = dict.fromkeys(optional, '')
 
-        response = self.create(NEW_APPLICATION | blank | {'deadline': ''})
+        imported = ['location', 'postingText', 'skills']
+        manual = {key: value for key, value in NEW_APPLICATION.items() if key not in imported}
+
+        response = self.create(manual | blank | {'deadline': ''})
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()['deadline'], '')
+        self.assertEqual(
+            {key: response.json()[key] for key in imported},
+            {'location': '', 'postingText': '', 'skills': []},
+        )
 
     def test_invalid_fields_get_one_message_each_and_nothing_is_saved(self):
         self.client.force_login(self.maya)
@@ -154,6 +171,19 @@ class ApplicationRecordsApiTests(TestCase):
         self.client.force_login(self.daniel)
 
         self.assertEqual(self.client.get('/api/applications/').json(), [])
+
+    def test_matching_reads_posting_details_of_the_students_own_record(self):
+        self.client.force_login(self.maya)
+        record_id = str(self.create(NEW_APPLICATION).json()['id'])
+        maya = Student(self.maya.id, 'Maya Okafor', '')
+        daniel = Student(self.daniel.id, 'Daniel Reyes', '')
+
+        record = services.get_posting_details(maya, record_id)
+
+        self.assertEqual(record.posting_text, NEW_APPLICATION['postingText'])
+        self.assertEqual(record.skills, ['Python', 'AWS'])
+        self.assertIsNone(services.get_posting_details(daniel, record_id))
+        self.assertIsNone(services.get_posting_details(maya, 'posting-42'))
 
 
 POSTING = """Junior Cloud Developer
@@ -276,3 +306,53 @@ class ImportJobPostingServiceTests(SimpleTestCase):
             PostingExtractionError(reason).message,
             "The posting can't be read right now. Try again, or fill in the fields yourself.",
         )
+
+
+class JobPostingImportApiTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user('maya.okafor', password='demo-pass'))
+
+    def import_posting(self, posting_text, entities=(), unavailable=False):
+        def detect_entities(client, text):
+            if unavailable:
+                raise PostingExtractionError('service unavailable')
+            return list(entities)
+
+        with mock.patch.object(ComprehendClient, 'detect_entities', detect_entities):
+            return self.client.post(
+                '/api/applications/import-posting/', {'postingText': posting_text}, 'application/json'
+            )
+
+    def test_student_gets_the_fields_found_in_a_posting(self):
+        response = self.import_posting(POSTING, POSTING_ENTITIES)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                'jobTitle': 'Junior Cloud Developer',
+                'employer': 'Northwind Logistics',
+                'location': 'Mississauga, Ontario',
+                'deadline': '2027-01-15',
+                'skills': ['Python', 'JavaScript', 'SQL', 'Django', 'AWS'],
+            },
+        )
+
+    def test_each_extension_answers_with_its_message(self):
+        cases = [
+            ('', {}, 400, 'Paste the text of a job posting first.'),
+            ('Banana bread\nMash the bananas.', {}, 422, 'No job details were found in this text. '
+             'Fill in the fields yourself.'),
+            (POSTING, {'unavailable': True}, 503, "The posting can't be read right now. "
+             'Try again, or fill in the fields yourself.'),
+        ]
+        for posting_text, options, status_code, message in cases:
+            with self.subTest(status_code=status_code):
+                response = self.import_posting(posting_text, **options)
+                self.assertEqual(response.status_code, status_code)
+                self.assertEqual(response.json(), {'detail': message})
+
+    def test_nobody_signed_in_is_refused(self):
+        self.client.logout()
+
+        self.assertEqual(self.import_posting(POSTING, POSTING_ENTITIES).status_code, 403)

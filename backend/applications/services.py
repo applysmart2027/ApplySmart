@@ -14,6 +14,11 @@ def list_application_records(student):
     return repository.list_for_owner(student)
 
 
+def get_posting_details(student, record_id):
+    """The student's own record, with its posting text and skills, or None for anyone else's."""
+    return repository.get_for_owner(student, record_id)
+
+
 def import_job_posting(posting_text, client=ComprehendClient()):
     """Raises PostingExtractionError with the reason of the use case extension that applies."""
     check_posting_text(posting_text)
@@ -34,4 +39,7 @@ def _build_record(student, draft):
         resume_id=draft.resume_id,
         resume_name=draft.resume_name,
         notes=draft.notes,
+        location=draft.location,
+        posting_text=draft.posting_text,
+        skills=draft.skills,
     )

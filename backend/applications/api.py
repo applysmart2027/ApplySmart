@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 from accounts import services as accounts
 
 from . import services
-from .domain import ApplicationDraft, ApplicationValidationError
+from .domain import ApplicationDraft, ApplicationValidationError, PostingExtractionError
 
 
 def optional_text(source=None):
@@ -31,6 +31,9 @@ class ApplicationRecordSerializer(serializers.Serializer):
     notes = optional_text()
     contactName = optional_text(source='contact_name')
     contactEmail = optional_text(source='contact_email')
+    location = optional_text()
+    postingText = optional_text(source='posting_text')
+    skills = serializers.ListField(child=serializers.CharField(), default=list)
 
     def to_draft(self):
         return ApplicationDraft(**self.validated_data)
@@ -54,6 +57,9 @@ class ApplicationRecordSerializer(serializers.Serializer):
             'notes': record.notes,
             'contactName': record.contact.name,
             'contactEmail': record.contact.email,
+            'location': record.location,
+            'postingText': record.posting_text,
+            'skills': record.skills,
         }
 
 
@@ -76,3 +82,29 @@ class ApplicationRecordsView(APIView):
                 serializer.json_errors(error.field_errors), status=status.HTTP_400_BAD_REQUEST
             )
         return Response(ApplicationRecordSerializer.to_json(record), status=status.HTTP_201_CREATED)
+
+
+# Each reason is a use case extension; the status code tells the panel whether a retry can help.
+IMPORT_ERROR_STATUS = {
+    'empty': status.HTTP_400_BAD_REQUEST,
+    'too long': status.HTTP_400_BAD_REQUEST,
+    'no fields found': status.HTTP_422_UNPROCESSABLE_ENTITY,
+    'service unavailable': status.HTTP_503_SERVICE_UNAVAILABLE,
+}
+
+
+class JobPostingImportView(APIView):
+    def post(self, request):
+        try:
+            posting = services.import_job_posting(str(request.data.get('postingText', '')))
+        except PostingExtractionError as error:
+            return Response({'detail': error.message}, status=IMPORT_ERROR_STATUS[error.reason])
+        return Response(
+            {
+                'jobTitle': posting.job_title,
+                'employer': posting.employer,
+                'location': posting.location,
+                'deadline': posting.deadline.isoformat() if posting.deadline else '',
+                'skills': posting.skills,
+            }
+        )

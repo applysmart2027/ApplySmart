@@ -1,6 +1,6 @@
 # ApplySmart backend
 
-The Django project that will serve ApplySmart's data to the React frontend. Today it holds the project settings, sign-in in `accounts/`, saving and listing application records in `applications/`, uploading and listing resume versions in `resumes/`, a health endpoint, and one empty app for each other subsystem. Docker Compose runs it with a PostgreSQL 18 database.
+The Django project that will serve ApplySmart's data to the React frontend. Today it holds the project settings, sign-in in `accounts/`, saving and listing application records and reading job details from pasted postings in `applications/`, uploading and listing resume versions in `resumes/`, a health endpoint, and one empty app for each other subsystem. Docker Compose runs it with a PostgreSQL 18 database.
 
 ## Apps
 
@@ -26,6 +26,7 @@ Work only in your own app. To use another app's data, call a function in its `se
 | `DELETE /api/session/` | 204, and the student is signed out |
 | `GET /api/applications/` | 200 and the signed-in student's application records, oldest first |
 | `POST /api/applications/` with a record | 201 and the saved record with its `id`. 400 with one message per invalid field, keyed by the JSON field name |
+| `POST /api/applications/import-posting/` with `{"postingText"}` | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when Amazon Comprehend can't be reached. Each error is `{"detail": message}` |
 | `GET /api/resumes/` | 200 and the signed-in student's resume versions, oldest first |
 | `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, marked `Processing`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions |
 
@@ -40,7 +41,10 @@ An application record is JSON with these fields. The API adds `id` to the record
 | `status` | `Saved`, `Applied`, `Interview`, `Offer`, `Rejected` or `Withdrawn` |
 | `deadline` | A date like `2026-11-30`, or an empty string |
 | `contactEmail` | An address like `name@example.com`, or an empty string |
-| `contactName`, `notes`, `resumeId`, `resumeName` | Any text, or an empty string |
+| `contactName`, `notes`, `resumeId`, `resumeName`, `location`, `postingText` | Any text, or an empty string |
+| `skills` | A list of strings, or an empty list |
+
+`location`, `postingText` and `skills` are filled when the student imports a posting. The Matching app reads them with `get_posting_details(student, record_id)` from `applications/services.py`, which returns the student's own record or `None`.
 
 A resume upload is accepted when the file is a PDF or DOCX of 5 MB or less whose content matches its type (a PDF starts with `%PDF-`; a DOCX is a zip holding `word/document.xml`), the version name is not blank or already used by that student (ignoring case), and the student has fewer than 10 versions. A refused upload stores nothing. The rules and messages are in `resumes/domain.py` and match the frontend's `uploadValidation.ts`.
 
@@ -151,6 +155,9 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `POSTGRES_HOST` | No | `localhost` |
 | `POSTGRES_PORT` | No | `5432` |
 | `RESUME_FILES_DIR` | No | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume |
+| `AWS_PROFILE` | No | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container |
+
+Importing a posting calls Amazon Comprehend in the ApplySmart AWS account. To use it in Docker, sign in first with `aws login --profile applysmart`. Without that profile the import endpoint answers 503 and everything else works.
 
 ## Django commands
 
@@ -171,5 +178,5 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 - Resume versions can be uploaded and listed, not renamed, made primary, replaced or deleted, and no endpoint returns a stored file.
 - Uploaded resumes are not parsed: every version stays `Processing`. Text extraction, sorting into sections and the scanned-image check from use case extension 2.a come with parsing.
 - Files are stored on local disk. Private S3 storage on AWS (ADR-0008) needs a second `FileStorage` class.
-- `applications.services.import_job_posting` finds the job title, employer, location, deadline and skills in pasted posting text, but no endpoint calls it yet. It calls Amazon Comprehend in us-east-2 with the AWS credentials boto3 finds, and reports the service as unavailable when there are none. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`.
+- Importing a posting takes the job title from its first line, and skills come from a short list in `applications/domain.py`. The frontend does not call the import endpoint yet.
 - There is no registration, password reset or account page. The sample students are the only accounts.
