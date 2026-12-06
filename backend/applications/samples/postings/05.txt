@@ -1,0 +1,92 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50807881 (retrieved 2026-12-05)
+Web developer
+Posted on November 26, 2026 by
+OneRiver Software
+Job details
+Location
+Dundas, ON
+L9H 7H9
+Work location
+Hybrid
+Salary
+84,365 annually / 37.5 hours per week
+Terms of employment
+Permanent employment
+Full time
+Day
+Starts as soon as possible
+Benefits: Health benefits, Financial benefits, Other benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3729618
+Overview
+Languages
+English
+Education
+No degree, certificate or diploma
+Experience
+5 years or more
+Hybrid
+Work must be completed both in person and remotely.
+Work setting
+Private company, corporation or industry
+Software company
+Responsibilities
+Tasks
+Develop website architecture
+Write, modify and test website related code
+Write, modify, integrate and test software code
+Maintain existing computer programs by making modifications as required
+Prepare mock-ups and storyboards
+Communicate technical problems, processes and solutions
+Prepare reports, manuals and other documentation on the status, operation and maintenance of software
+Source, select and organize information for inclusion and design the appearance, layout and flow of the Website
+Assist in the collection and documentation of user's requirements
+Create and optimize content for Website using a variety of graphics, database, animation and other software
+Research and evaluate a variety of interactive media software products
+Experience and specialization
+Computer and technology knowledge
+Adobe Illustrator
+Adobe Photoshop
+HTML
+JavaScript
+CSS
+PHP
+Image editing software
+HTML editing software
+Website creation and management software
+Software development
+API
+Git
+SASS
+Figma
+GitHub
+MS Visual Studio Code (VS Code)
+WordPress
+Search Engine Optimization (SEO)
+Area of work experience
+Design
+Area of specialization
+Development
+User experience design
+Benefits
+Health benefits
+Dental plan
+Disability benefits
+Health care plan
+Paramedical services coverage
+Vision care benefits
+Financial benefits
+Group insurance benefits
+Life insurance
+Other benefits
+Travel insurance
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-17

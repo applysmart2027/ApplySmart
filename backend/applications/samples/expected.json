@@ -1,0 +1,17 @@
+{
+  "01": {"job_title": "Software developer", "employer": "Partnertising", "location": "Toronto, ON", "deadline": "2026-12-24", "skills": ["Java", "JavaScript", "Excel"]},
+  "02": {"job_title": "Senior software developer", "employer": "Vertical Motion Inc", "location": "Calgary, AB", "deadline": "2026-12-23", "skills": ["Python", "Linux"]},
+  "03": {"job_title": "Software developer", "employer": "BetterPro", "location": "North Vancouver, BC", "deadline": "2026-12-22", "skills": ["JavaScript", "TypeScript", "React"]},
+  "04": {"job_title": "Web programmer", "employer": "TCM Conseils", "location": "Québec, QC", "deadline": "2026-12-17", "skills": ["JavaScript", "React", "HTML", "CSS", "AWS"]},
+  "05": {"job_title": "Web developer", "employer": "OneRiver Software", "location": "Dundas, ON", "deadline": "2026-12-17", "skills": ["JavaScript", "HTML", "CSS", "Git"]},
+  "06": {"job_title": "Web developer", "employer": "Y5 Creative", "location": "Vancouver, BC", "deadline": "2026-12-15", "skills": ["Java", "JavaScript", "HTML", "CSS", "Agile"]},
+  "07": {"job_title": "Business data analyst", "employer": "Prime Floor Distribution Inc", "location": "Edmonton, AB", "deadline": "2026-12-24", "skills": []},
+  "08": {"job_title": "Information technology (IT) data analyst", "employer": "IT Minds Inc.", "location": "Oakville, ON", "deadline": "2026-12-12", "skills": ["Python", "Scrum"]},
+  "09": {"job_title": "Data analyst - informatics and systems", "employer": "Snappay Inc.", "location": "Mississauga, ON", "deadline": "2026-12-18", "skills": ["SQL"]},
+  "10": {"job_title": "Database analyst", "employer": "MOBMAXIME INC", "location": "Charlottetown, PE", "deadline": "2026-12-09", "skills": []},
+  "11": {"job_title": "Computer programmer", "employer": "Studio Blue Spirit Canada", "location": "Montréal, QC", "deadline": "2026-12-15", "skills": []},
+  "12": {"job_title": "Computer programmer", "employer": "Lexia Communications Inc.", "location": "Saskatoon, SK", "deadline": "2026-12-09", "skills": []},
+  "13": {"job_title": "Information technology (IT) support technician", "employer": "Triniti Technology", "location": "Whitehorse, YT", "deadline": "2026-12-17", "skills": []},
+  "14": {"job_title": "Network support technician", "employer": "Techville", "location": "Oakville, ON", "deadline": "2026-12-11", "skills": []},
+  "15": {"job_title": "Electronic commerce (e-commerce) Web site developer", "employer": "Drops of Jupiter", "location": "Winnipeg, MB", "deadline": "2026-12-11", "skills": ["JavaScript", "TypeScript", "React", "HTML", "CSS", "Git"]}
+}

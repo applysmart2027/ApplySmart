@@ -170,6 +170,8 @@ Importing a posting does not call AWS today (see Known limitations). `Comprehend
 | `python manage.py runserver` | Starts the development server on port 8000 |
 | `python manage.py seed_students` | Creates the sample students that do not exist yet |
 
+`python -m applications.measure_extraction` runs the job posting import over the 15 sample postings in `applications/samples/` and prints how many fields it got right. It is plain Python and needs no database. [docs/evaluation/import-job-posting-accuracy.md](../docs/evaluation/import-job-posting-accuracy.md) explains the results.
+
 ## Known limitations
 
 - Only `accounts/`, `applications/` and `resumes/` have code. `matching/` and `recommendations/` are empty.
@@ -178,5 +180,5 @@ Importing a posting does not call AWS today (see Known limitations). `Comprehend
 - Resume versions can be uploaded and listed, not renamed, made primary, replaced or deleted, and no endpoint returns a stored file.
 - Uploaded resumes are not parsed: every version stays `Processing`. Text extraction, sorting into sections and the scanned-image check from use case extension 2.a come with parsing.
 - Files are stored on local disk. Private S3 storage on AWS (ADR-0008) needs a second `FileStorage` class.
-- The ApplySmart AWS account's service control policy denies Amazon Comprehend, so importing a posting uses the patterns in `applications/posting_rules.py` instead: a `Company:` or `Location:` line, a name before "is hiring" or after "Join", "in City, Province", and dates. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`.
+- The ApplySmart AWS account's service control policy denies Amazon Comprehend, so importing a posting uses the patterns in `applications/posting_rules.py` instead: a `Company:` or `Location:` line, a name before "is hiring" or after "Join", "in City, Province", and dates. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`. On 15 Job Bank postings these patterns found no employer, location or deadline, because Job Bank puts each value on the line after its heading.
 - There is no registration, password reset or account page. The sample students are the only accounts.
