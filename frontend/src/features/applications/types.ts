@@ -16,6 +16,7 @@ export type ApplicationRecord = {
   id: string;
   jobTitle: string;
   employer: string;
+  location: string;
   postingUrl: string;
   status: ApplicationStatus;
   deadline: string; // YYYY-MM-DD
@@ -24,6 +25,9 @@ export type ApplicationRecord = {
   notes: string;
   contactName: string;
   contactEmail: string;
+  // Kept from a pasted job posting so matching can read the posting later (SCRUM-421).
+  postingText: string;
+  skills: string[];
 };
 
 export type ResumeRef = {
