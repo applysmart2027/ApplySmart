@@ -5,6 +5,7 @@ import { validateApplication } from './validation';
 const complete: ApplicationDraft = {
   jobTitle: 'Data Engineer',
   employer: 'Maplestone Robotics',
+  location: '',
   postingUrl: '',
   status: 'Saved',
   deadline: '',
@@ -13,6 +14,8 @@ const complete: ApplicationDraft = {
   notes: '',
   contactName: '',
   contactEmail: '',
+  postingText: '',
+  skills: [],
 };
 
 test('a complete draft has no errors', () => {

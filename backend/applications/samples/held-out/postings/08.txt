@@ -1,0 +1,119 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50662496 (retrieved 2026-12-05)
+Database analyst (DBA)
+Posted on November 04, 2026 by
+Connexall
+Job details
+Location
+North York, ON
+M3J 3E5
+Work location
+On site
+Salary
+95,000 annually / 37.5 hours per week
+Terms of employment
+Permanent employment
+Full time
+Morning, Day
+Starts as soon as possible
+Benefits: Health benefits, Financial benefits, Other benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3708018
+Overview
+Languages
+English
+Education
+College, CEGEP or other non-university certificate or diploma from a program of 1 year to 2 years
+Experience
+2 years to less than 3 years
+On site
+Work must be completed at the physical location. There is no option to work remotely.
+Work setting
+Private company, corporation or industry
+Information technology (IT) service provider
+Responsibilities
+Tasks
+Data Science
+Develop and maintain computer databases
+Document reporting needs, queries, logic, results and recommendations to other information systems professionals
+Liaise with staff on data requirements, collection and availability
+Provide advice to other informatics professionals regarding database management tools
+Test data models and database management systems
+Design and develop database
+Operate database management systems to analyze data
+Develop and implement data administration policy, standards and models
+Research and document data requirements, data collection and administration policy, and data access rules
+Lead and co-ordinate teams of data administrators in the development and implementation of data policies, standards and models
+Write scripts related to stored procedures and triggers
+Experience and specialization
+Computer and technology knowledge
+Shell script
+Linux
+Unix
+MS SQL Server
+Networking software
+Networking security
+Desktop applications
+Security software
+MySQL
+Word processing software
+Programming software
+Mapping and data visualization software
+Database software
+Programming languages
+Software development
+Data analysis software
+MS Office
+MS Windows
+Amazon Web Services (AWS)
+.NET
+Git
+Python
+SASS
+SQL
+XML
+Unix Shell Scripting
+Business intelligence
+Electronic mail
+Database development
+MS Active Directory
+Additional information
+Work conditions and physical capabilities
+Fast-paced environment
+Tight deadlines
+Repetitive tasks
+Attention to detail
+Sitting
+Personal suitability
+Accurate
+Efficient interpersonal skills
+Excellent oral communication
+Initiative
+Judgement
+Organized
+Team player
+Adaptability
+Accountability
+Benefits
+Health benefits
+Dental plan
+Disability benefits
+Health care plan
+Paramedical services coverage
+Vision care benefits
+Financial benefits
+Life insurance
+Pension plan
+Registered Retirement Savings Plan (RRSP)
+Other benefits
+Free parking available
+Team building opportunities
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-09

@@ -1,0 +1,58 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50637397 (retrieved 2026-12-05)
+Database analyst
+Posted on November 02, 2026 by
+MOBMAXIME INC
+Job details
+Location
+Charlottetown, PE
+C1A 4B3
+Work location
+On site
+Salary
+60.00 hourly / 35 hours per week
+Terms of employment
+Permanent employment
+Full time
+Starts as soon as possible
+Benefits: Health benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3710185
+Overview
+Languages
+English
+Education
+Bachelor's degree
+Experience
+3 years to less than 5 years
+On site
+Work must be completed at the physical location. There is no option to work remotely.
+Responsibilities
+Tasks
+Collect data to identify areas for improvement within an organization’s IT infrastructure
+Develop and implement a strategic blueprint to follow when deploying databases within their organization
+Develop and maintain computer databases
+Document customers’ requirements for projects
+Document reporting needs, queries, logic, results and recommendations to other information systems professionals
+Enact measures to make sure unauthorized users cannot access the data
+Liaise with staff on data requirements, collection and availability
+Provide advice to other informatics professionals regarding database management tools
+Setup the IT infrastructure to allow applications to access databases
+Test data models and database management systems
+Design and develop database
+Operate database management systems to analyze data
+Develop and implement data administration policy, standards and models
+Research and document data requirements, data collection and administration policy, and data access rules
+Develop policies and procedures for network access and usage and for the backup and recovery of data
+Lead and co-ordinate teams of data administrators in the development and implementation of data policies, standards and models
+Write scripts related to stored procedures and triggers
+Benefits
+Health benefits
+Health care plan
+Who can apply for this job?
+The employer accepts applications from:
+Canadian citizens and permanent or temporary residents of Canada
+other candidates, with or without a valid Canadian work permit
+Advertised until
+2026-12-09

@@ -36,6 +36,10 @@ export function ApplicationDetailsPage() {
           <dd>{formatDeadline(record.deadline)}</dd>
         </div>
         <div>
+          <dt>Location</dt>
+          <dd>{record.location || 'Not provided'}</dd>
+        </div>
+        <div>
           <dt>Job posting</dt>
           <dd>
             {record.postingUrl ? (

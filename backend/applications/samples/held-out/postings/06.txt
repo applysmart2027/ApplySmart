@@ -1,0 +1,67 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50787738 (retrieved 2026-12-05)
+Database administrator (DBA)
+Posted on November 23, 2026 by a licensed third-party for
+ONIKON Creative
+Job details
+Location
+Surrey, BC
+V3R 4G8
+Work location
+On site
+Salary
+40.00 hourly / 30 to 40 hours per week
+Terms of employment
+Permanent employment
+Full time
+Overtime required, Morning, Day, Weekend
+Starts as soon as possible
+vacancies
+1 vacancy
+Source
+Job Bank #3726915
+Overview
+Languages
+English
+Education
+College/CEGEP
+Experience
+3 years to less than 5 years
+On site
+Work must be completed at the physical location. There is no option to work remotely.
+Responsibilities
+Tasks
+Develop and implement a strategic blueprint to follow when deploying databases within their organization
+Develop and maintain computer databases
+Document customers’ requirements for projects
+Enact measures to make sure unauthorized users cannot access the data
+Liaise with staff on data requirements, collection and availability
+Provide advice to other informatics professionals regarding database management tools
+Setup the IT infrastructure to allow applications to access databases
+Test data models and database management systems
+Develop and implement data administration policy, standards and models
+Research and document data requirements, data collection and administration policy, and data access rules
+Write scripts related to stored procedures and triggers
+Experience and specialization
+Computer and technology knowledge
+Data Warehouse
+Database software
+Amazon Web Services (AWS)
+Python
+SQL
+Additional information
+Work conditions and physical capabilities
+Attention to detail
+Personal suitability
+Accurate
+Client focus
+Initiative
+Organized
+Quick learner
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-12

@@ -1,6 +1,6 @@
 # ApplySmart
 
-ApplySmart helps students keep track of their job, internship, and co-op applications and see how their resumes line up with the postings they apply to. The `frontend/` folder holds the React interface. It signs students in through the backend and keeps each student's application records and uploaded resumes there; the other screens still run on hard-coded sample data. The `backend/` folder holds the Django project and its PostgreSQL database, which run in Docker; so far the backend handles sign-in, a health check, saving and listing application records, and uploading and listing resume versions.
+ApplySmart helps students keep track of their job, internship, and co-op applications and see how their resumes line up with the postings they apply to. The `frontend/` folder holds the React interface. It signs students in through the backend and keeps each student's application records and uploaded resumes there; the other screens still run on hard-coded sample data. The `backend/` folder holds the Django project and its PostgreSQL database, which run in Docker; so far the backend handles sign-in, a health check, saving and listing application records, reading job details from a pasted posting, and uploading and listing resume versions.
 
 ## Functional areas and owners
 

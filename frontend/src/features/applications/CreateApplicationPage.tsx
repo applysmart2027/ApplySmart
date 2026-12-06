@@ -9,6 +9,7 @@ import './applications.css';
 const emptyDraft: ApplicationDraft = {
   jobTitle: '',
   employer: '',
+  location: '',
   postingUrl: '',
   status: 'Saved',
   deadline: '',
@@ -17,6 +18,8 @@ const emptyDraft: ApplicationDraft = {
   notes: '',
   contactName: '',
   contactEmail: '',
+  postingText: '',
+  skills: [],
 };
 
 export function CreateApplicationPage() {
@@ -30,6 +33,7 @@ export function CreateApplicationPage() {
         initialDraft={emptyDraft}
         submitLabel="Save application"
         cancelTo="/applications"
+        showPostingImport
         onSave={async (draft) => {
           dispatch({ type: 'created', record: await createApplication(draft) });
           navigate('/applications');

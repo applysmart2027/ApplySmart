@@ -1,0 +1,118 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50851990 (retrieved 2026-12-05)
+Senior software developer
+Posted on December 02, 2026 by a licensed third-party for
+Vertical Motion Inc
+Job details
+Location
+Calgary, AB
+T3E 6L1
+Work location
+Hybrid
+Salary
+90,000 to 100,000 annually (To be negotiated) / 80 hours bi-weekly
+Terms of employment
+Permanent employment
+Full time
+Flexible hours
+Starts as soon as possible
+Benefits: Health benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3728200
+Overview
+Languages
+English
+Education
+Bachelor's degree
+or equivalent experience
+Experience
+5 years or more
+Hybrid
+Work must be completed both in person and remotely.
+Work setting
+Office
+Consulting firm
+Private company, corporation or industry
+Software company
+Information technology (IT) service provider
+Information technology (IT) infrastructure
+Responsibilities
+Tasks
+Write, modify, integrate and test software code
+Maintain existing computer programs by making modifications as required
+Communicate technical problems, processes and solutions
+Prepare reports, manuals and other documentation on the status, operation and maintenance of software
+Assist in the collection and documentation of user's requirements
+Assist in the development of logical and physical specifications
+Research and evaluate a variety of software products
+Write, modify, integrate and test software code for e-commerce and other Internet applications
+Manage incidents
+JavaScript Object Notation (JSON)
+Consult with clients after sale to provide ongoing support
+Setup the IT infrastructure to allow applications to access databases
+Collect data to identify areas for improvement within an organization’s IT infrastructure
+Experience and specialization
+Computer and technology knowledge
+Business intelligence
+Machine Learning
+Linux
+Networking software
+Networking security
+Programming software
+Website creation and management software
+Web service design
+Database software
+.NET
+ASP.NET
+Software development
+API
+Python
+Linux - VxWorks RTOS
+Programming languages
+Linux OS
+Cloud
+Area of work experience
+Embedded systems
+Quality assurance or control
+Area of specialization
+Development
+Additional information
+Work conditions and physical capabilities
+Fast-paced environment
+Work under pressure
+Tight deadlines
+Repetitive tasks
+Attention to detail
+Sound discrimination
+Sitting
+Personal suitability
+Accurate
+Client focus
+Efficient interpersonal skills
+Excellent oral communication
+Excellent written communication
+Initiative
+Judgement
+Organized
+Team player
+Creativity
+Integrity
+Accountability
+Dependability
+Resourcefulness
+Benefits
+Health benefits
+Dental plan
+Health care plan
+Paramedical services coverage
+Vision care benefits
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Learn more about this job
+Advertised until
+2026-12-23

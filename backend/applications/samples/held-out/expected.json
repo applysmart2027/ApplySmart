@@ -1,0 +1,17 @@
+{
+  "01": {"job_title": "Developer, software", "employer": "Mewlogic Inc.", "location": "Vaudreuil-Dorion, QC", "deadline": "2026-12-26", "skills": []},
+  "02": {"job_title": "Web application developer", "employer": "Podium Catchers Consultant Inc.", "location": "Abbotsford, BC", "deadline": "2026-12-23", "skills": []},
+  "03": {"job_title": "Web developer", "employer": "ELYAS SADEQI ABDULLAH", "location": "North York, ON", "deadline": "2026-12-11", "skills": []},
+  "04": {"job_title": "Web developer", "employer": "Davidson Canada", "location": "Montréal, QC", "deadline": "2026-12-14", "skills": []},
+  "05": {"job_title": "Data warehouse analyst", "employer": "Credible Group", "location": "Concord, ON", "deadline": "2026-12-18", "skills": ["Python", "SQL"]},
+  "06": {"job_title": "Database administrator (DBA)", "employer": "ONIKON Creative", "location": "Surrey, BC", "deadline": "2026-12-12", "skills": ["Python", "SQL", "AWS"]},
+  "07": {"job_title": "Administrator, database", "employer": "imperial truck & trailer repair ltd", "location": "Calgary, AB", "deadline": "2026-12-17", "skills": []},
+  "08": {"job_title": "Database analyst (DBA)", "employer": "Connexall", "location": "North York, ON", "deadline": "2026-12-09", "skills": ["Python", "SQL", "AWS", "Linux", "Git"]},
+  "09": {"job_title": "Data analyst - informatics and systems", "employer": "Beima Global Inc.", "location": "Calgary, AB", "deadline": "2026-12-16", "skills": ["Python", "SQL", "Excel"]},
+  "10": {"job_title": "Computer programmer", "employer": "TechSmash Inc.", "location": "Scarborough, ON", "deadline": "2026-12-11", "skills": ["Java", "SQL", "AWS", "Git", "Scrum"]},
+  "11": {"job_title": "Information technology (IT) support technician", "employer": "BOW RIVER MANAGEMENT LTD.", "location": "Calgary, AB", "deadline": "2026-12-25", "skills": []},
+  "12": {"job_title": "Network support technician", "employer": "E-NET SOLUTIONS INC.", "location": "Calgary, AB", "deadline": "2026-12-15", "skills": []},
+  "13": {"job_title": "Network administrator", "employer": "ADVANCED PRECAST INC.", "location": "Bolton, ON", "deadline": "2026-12-18", "skills": ["Linux"]},
+  "14": {"job_title": "Data management specialist", "employer": "Boutique LinenChest (Phase II) inc", "location": "Laval, QC", "deadline": "2026-12-18", "skills": ["Python", "Excel"]},
+  "15": {"job_title": "Computer programmer", "employer": "Maison Russet inc", "location": "Huntingdon, QC", "deadline": "2026-12-10", "skills": ["Java", "JavaScript", "TypeScript", "C#", "C++", "SQL", "React", "HTML", "CSS", "AWS", "Git", "Python", "Excel", "Scrum"]}
+}

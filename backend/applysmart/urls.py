@@ -2,7 +2,7 @@ from django.http import JsonResponse
 from django.urls import path
 
 from accounts.api import SessionView
-from applications.api import ApplicationRecordsView
+from applications.api import ApplicationRecordsView, JobPostingImportView
 from matching.api import (
     ComparisonsView,
     ComparisonResultView,
@@ -21,6 +21,7 @@ urlpatterns = [
     path('api/health/', health),
     path('api/session/', SessionView.as_view()),
     path('api/applications/', ApplicationRecordsView.as_view()),
+    path('api/applications/import-posting/', JobPostingImportView.as_view()),
     path('api/resumes/', ResumeVersionsView.as_view()),
 
     path(
