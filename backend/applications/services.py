@@ -1,6 +1,6 @@
 from . import repository
-from .comprehend import ComprehendClient
 from .domain import ApplicationRecord, Contact, ExtractedPosting, check_posting_text
+from .posting_rules import PostingRulesClient
 
 
 def create_application_record(student, draft):
@@ -19,7 +19,7 @@ def get_posting_details(student, record_id):
     return repository.get_for_owner(student, record_id)
 
 
-def import_job_posting(posting_text, client=ComprehendClient()):
+def import_job_posting(posting_text, client=PostingRulesClient()):
     """Raises PostingExtractionError with the reason of the use case extension that applies."""
     check_posting_text(posting_text)
     entities = client.detect_entities(posting_text)

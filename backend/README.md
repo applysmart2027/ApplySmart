@@ -26,7 +26,7 @@ Work only in your own app. To use another app's data, call a function in its `se
 | `DELETE /api/session/` | 204, and the student is signed out |
 | `GET /api/applications/` | 200 and the signed-in student's application records, oldest first |
 | `POST /api/applications/` with a record | 201 and the saved record with its `id`. 400 with one message per invalid field, keyed by the JSON field name |
-| `POST /api/applications/import-posting/` with `{"postingText"}` | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when Amazon Comprehend can't be reached. Each error is `{"detail": message}` |
+| `POST /api/applications/import-posting/` with `{"postingText"}` | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when the extraction service can't be reached. Each error is `{"detail": message}` |
 | `GET /api/resumes/` | 200 and the signed-in student's resume versions, oldest first |
 | `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, marked `Processing`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions |
 
@@ -77,7 +77,7 @@ Every app has the same five files, one per layer of ADR-0006.
 
 `api.py` calls `services.py`. `services.py` calls `domain.py` and `repository.py`. `repository.py` uses `models.py` and builds objects from `domain.py`. `domain.py` imports none of the other four.
 
-An app that calls an outside service keeps that call in one extra file, so tests can pass the service a test double. `applications/comprehend.py` is the only code that calls Amazon Comprehend, and `resumes/storage.py` is the only code that stores resume files.
+An app that calls an outside service keeps that call in one extra file, so tests can pass the service a test double. `applications/comprehend.py` is the only code that calls Amazon Comprehend, and `resumes/storage.py` is the only code that stores resume files. `applications/posting_rules.py` finds the same kinds of details with patterns and is what the import uses today.
 
 ## Common changes
 
@@ -157,7 +157,7 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `RESUME_FILES_DIR` | No | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume |
 | `AWS_PROFILE` | No | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container |
 
-Importing a posting calls Amazon Comprehend in the ApplySmart AWS account. To use it in Docker, sign in first with `aws login --profile applysmart`. Without that profile the import endpoint answers 503 and everything else works.
+Importing a posting does not call AWS today (see Known limitations). `ComprehendClient` would use the `applysmart` profile, so to try it in Docker sign in first with `aws login --profile applysmart`.
 
 ## Django commands
 
@@ -178,5 +178,5 @@ Importing a posting calls Amazon Comprehend in the ApplySmart AWS account. To us
 - Resume versions can be uploaded and listed, not renamed, made primary, replaced or deleted, and no endpoint returns a stored file.
 - Uploaded resumes are not parsed: every version stays `Processing`. Text extraction, sorting into sections and the scanned-image check from use case extension 2.a come with parsing.
 - Files are stored on local disk. Private S3 storage on AWS (ADR-0008) needs a second `FileStorage` class.
-- Importing a posting takes the job title from its first line, and skills come from a short list in `applications/domain.py`. The frontend does not call the import endpoint yet.
+- The ApplySmart AWS account's service control policy denies Amazon Comprehend, so importing a posting uses the patterns in `applications/posting_rules.py` instead: a `Company:` or `Location:` line, a name before "is hiring" or after "Join", "in City, Province", and dates. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`. The frontend does not call the import endpoint yet.
 - There is no registration, password reset or account page. The sample students are the only accounts.

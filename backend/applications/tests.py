@@ -7,7 +7,7 @@ from django.test import SimpleTestCase, TestCase
 from accounts.domain import Student
 
 from . import services
-from .comprehend import ComprehendClient
+from .posting_rules import PostingRulesClient
 from .domain import (
     ApplicationRecord,
     ApplicationValidationError,
@@ -257,6 +257,65 @@ class PostingExtractionRulesTests(SimpleTestCase):
         self.assertEqual(raised.exception.reason, 'no fields found')
 
 
+class PostingRulesTests(SimpleTestCase):
+    def test_labelled_posting(self):
+        posting = (
+            'Data Analyst Intern\n'
+            'Company: Harbourfront Credit Union\n'
+            'Location: Halifax, NS\n'
+            'Apply by: March 1, 2027\n'
+            'Skills: Excel, SQL and Power BI\n'
+        )
+
+        self.assertEqual(
+            services.import_job_posting(posting),
+            ExtractedPosting(
+                job_title='Data Analyst Intern',
+                employer='Harbourfront Credit Union',
+                location='Halifax, NS',
+                deadline=date(2027, 3, 1),
+                skills=['SQL', 'Excel', 'Power BI'],
+            ),
+        )
+
+    def test_posting_written_as_sentences(self):
+        posting = (
+            'Junior Software Developer (Co-op, Winter 2027)\n'
+            'Lakeshore Health Analytics is hiring a co-op student in Toronto, Ontario.\n'
+            'You will build internal tools with Python and React.\n'
+            'Application deadline: January 15, 2027. The term starts on May 4, 2027.\n'
+        )
+
+        extracted = services.import_job_posting(posting)
+
+        self.assertEqual(
+            (extracted.employer, extracted.location, extracted.deadline),
+            ('Lakeshore Health Analytics', 'Toronto, Ontario', date(2027, 1, 15)),
+        )
+
+    def test_remote_posting_that_invites_you_to_join(self):
+        posting = (
+            'QA Automation Co-op\n'
+            'Join Maplestone Robotics and test our warehouse robots. This role is Remote.\n'
+            'Closing date: 2027-02-28\n'
+        )
+
+        extracted = services.import_job_posting(posting)
+
+        self.assertEqual(
+            (extracted.employer, extracted.location, extracted.deadline),
+            ('Maplestone Robotics', 'Remote', date(2027, 2, 28)),
+        )
+
+    def test_recipe_has_no_job_details(self):
+        recipe = 'Banana bread\nMash three ripe bananas, stir in the flour and bake for an hour.'
+
+        with self.assertRaises(PostingExtractionError) as raised:
+            services.import_job_posting(recipe)
+
+        self.assertEqual(raised.exception.reason, 'no fields found')
+
+
 class FakeComprehend:
     def __init__(self, entities=(), unavailable=False):
         self.entities = list(entities)
@@ -318,9 +377,11 @@ class JobPostingImportApiTests(TestCase):
                 raise PostingExtractionError('service unavailable')
             return list(entities)
 
-        with mock.patch.object(ComprehendClient, 'detect_entities', detect_entities):
+        with mock.patch.object(PostingRulesClient, 'detect_entities', detect_entities):
             return self.client.post(
-                '/api/applications/import-posting/', {'postingText': posting_text}, 'application/json'
+                '/api/applications/import-posting/',
+                {'postingText': posting_text},
+                'application/json',
             )
 
     def test_student_gets_the_fields_found_in_a_posting(self):
