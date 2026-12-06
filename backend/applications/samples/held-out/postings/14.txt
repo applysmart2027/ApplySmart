@@ -1,0 +1,100 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50813330 (retrieved 2026-12-05)
+Data management specialist
+Posted on November 27, 2026 by a licensed third-party for
+Boutique LinenChest (Phase II) inc
+Job details
+Location
+4455 autoroute des LaurentidesLaval, QC
+H7L 5X8
+Work location
+Hybrid
+Salary
+28.75 to 36.00 hourly (To be negotiated) / 40 hours per week
+Terms of employment
+Permanent employment
+Full time
+Day, Flexible hours
+Starts as soon as possible
+Benefits: Health benefits, Financial benefits, Other benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3730559
+Overview
+Languages
+Bilingual
+Education
+Bachelor's degree
+Experience
+5 years or more
+Hybrid
+Work must be completed both in person and remotely.
+Responsibilities
+Tasks
+Collect data to identify areas for improvement within an organization’s IT infrastructure
+Develop and maintain computer databases
+Document customers’ requirements for projects
+Document reporting needs, queries, logic, results and recommendations to other information systems professionals
+Enact measures to make sure unauthorized users cannot access the data
+Liaise with staff on data requirements, collection and availability
+Provide advice to other informatics professionals regarding database management tools
+Setup the IT infrastructure to allow applications to access databases
+Test data models and database management systems
+Design and develop database
+Operate database management systems to analyze data
+Develop and implement data administration policy, standards and models
+Develop policies and procedures for network access and usage and for the backup and recovery of data
+Lead and co-ordinate teams of data administrators in the development and implementation of data policies, standards and models
+Experience and specialization
+Computer and technology knowledge
+Data Warehouse
+MS SQL Server
+MySQL
+Database software
+Enterprise resource planning (ERP) software
+Data analysis software
+MS Office
+Big data
+Python
+MS Excel
+Jira
+Atlassian Confluence
+Additional information
+Work conditions and physical capabilities
+Work under pressure
+Tight deadlines
+Sitting
+Personal suitability
+Accurate
+Client focus
+Efficient interpersonal skills
+Excellent oral communication
+Excellent written communication
+Initiative
+Judgement
+Organized
+Team player
+Adaptability
+Accountability
+Quick learner
+Benefits
+Health benefits
+Dental plan
+Health care plan
+Paramedical services coverage
+Vision care benefits
+Financial benefits
+Group insurance benefits
+Life insurance
+Other benefits
+Free parking available
+Team building opportunities
+Travel insurance
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-18

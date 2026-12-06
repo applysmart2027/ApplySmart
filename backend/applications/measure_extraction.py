@@ -1,10 +1,12 @@
-"""Measures how well the job posting import reads the sample postings in samples/.
+"""Measures how well the job posting import reads one folder of sample postings.
 
-Run from backend/: python -m applications.measure_extraction
+Run from backend/: python -m applications.measure_extraction [design | held-out]
+design holds the postings the rules were tuned on; held-out holds postings they never saw.
 It imports no Django, so it needs neither the database nor Docker.
 """
 
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -33,14 +35,15 @@ def is_correct(found, expected):
     return found.strip().lower() == expected.strip().lower()
 
 
-def main():
-    expected = json.loads((SAMPLES / 'expected.json').read_text(encoding='utf-8'))
+def main(folder):
+    samples = SAMPLES / folder
+    expected = json.loads((samples / 'expected.json').read_text(encoding='utf-8'))
     rows, misses = [], []
     correct = dict.fromkeys(FIELDS, 0)
     skills_listed = skills_matched = skills_wrong = refused = 0
     for number, labels in expected.items():
         # The first line of each sample names its source; a student would not paste it.
-        text = (SAMPLES / 'postings' / f'{number}.txt').read_text(encoding='utf-8')
+        text = (samples / 'postings' / f'{number}.txt').read_text(encoding='utf-8')
         found = extract(text.split('\n', 1)[1])
         refused += found['refused']
         marks = []
@@ -72,4 +75,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else 'design')

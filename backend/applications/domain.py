@@ -102,7 +102,7 @@ SKILLS = (
     'Django', 'Node.js', 'HTML', 'CSS', 'AWS', 'Azure', 'Docker', 'Kubernetes', 'Terraform',
     'Linux', 'Git', 'Excel', 'Power BI', 'Tableau', 'Agile', 'Scrum',
 )
-DEADLINE_WORDS = ('deadline', 'apply by', 'apply before', 'closing', 'closes')
+DEADLINE_WORDS = ('deadline', 'apply by', 'apply before', 'closing', 'closes', 'advertised until')
 DATE_FORMATS = ('%B %d, %Y', '%b %d, %Y', '%B %d %Y', '%b %d %Y', '%d %B %Y', '%Y-%m-%d')
 
 

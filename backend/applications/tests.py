@@ -307,6 +307,41 @@ class PostingRulesTests(SimpleTestCase):
             ('Maplestone Robotics', 'Remote', date(2027, 2, 28)),
         )
 
+    def test_job_bank_layout_puts_values_under_headings(self):
+        posting = (
+            'Web developer\n'
+            'Posted on November 26, 2026 by\n'
+            'OneRiver Software\n'
+            'Location\n'
+            '1255 Bay Street suite 401Toronto, ON\n'
+            'M5R 2A9\n'
+            'Advertised until\n'
+            '2026-12-17\n'
+        )
+
+        extracted = services.import_job_posting(posting)
+
+        self.assertEqual(
+            (extracted.employer, extracted.location, extracted.deadline),
+            ('OneRiver Software', 'Toronto, ON', date(2026, 12, 17)),
+        )
+
+    def test_location_in_a_territory(self):
+        posting = (
+            'IT support technician\n'
+            'Posted on December 03, 2026 by a licensed third-party for\n'
+            'Triniti Technology\n'
+            'Location\n'
+            'Whitehorse, YT\n'
+        )
+
+        self.assertEqual(services.import_job_posting(posting).location, 'Whitehorse, YT')
+
+    def test_city_glued_to_the_street_address(self):
+        posting = 'Web developer\nLocation\nHomer & Davie Street, YaletownVancouver, BC\n'
+
+        self.assertEqual(services.import_job_posting(posting).location, 'Vancouver, BC')
+
     def test_recipe_has_no_job_details(self):
         recipe = 'Banana bread\nMash three ripe bananas, stir in the flour and bake for an hour.'
 
