@@ -6,6 +6,17 @@ SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 DEBUG = os.environ.get('DJANGO_DEBUG') == '1'
 ALLOWED_HOSTS = [host for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if host]
 
+# On AWS the browser uses HTTPS to CloudFront, but CloudFront reaches Django over HTTP.
+# Django then cannot match the browser's https origin on its own, so it is listed here.
+CSRF_TRUSTED_ORIGINS = [
+    origin for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if origin
+]
+
+# Marks the session and CSRF cookies Secure, so browsers only send them over HTTPS.
+# Off for local Docker, which runs on plain HTTP.
+SESSION_COOKIE_SECURE = os.environ.get('DJANGO_SECURE_COOKIES') == '1'
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+
 INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.auth',
@@ -26,6 +37,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'applysmart.urls'
+WSGI_APPLICATION = 'applysmart.wsgi.application'
 
 # Every endpoint needs a signed-in student unless its view says otherwise.
 # JSON only: the project has no templates for DRF's browsable API.
