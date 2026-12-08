@@ -58,12 +58,16 @@ export function ResumesPage() {
     return items;
   }
 
-  // The backend stores the file and returns the new version, marked Processing. A refusal or a
-  // failure rejects, and the dialog shows why.
+  // The backend stores and parses the file, and returns the new version as Needs review or
+  // Failed. A refusal or a failure rejects, and the dialog shows why.
   async function addUpload({ versionName, file }: { versionName: string; file: File }) {
     const resume = await uploadResume(file, versionName);
     dispatch({ type: 'created', resume });
-    setAnnouncement(`${resume.versionName} was uploaded. Parsing has started.`);
+    setAnnouncement(
+      resume.parseStatus === 'Failed'
+        ? `${resume.versionName} was uploaded but could not be read. ${resume.failureReason}`
+        : `${resume.versionName} was uploaded and is ready to review.`,
+    );
   }
 
   return (

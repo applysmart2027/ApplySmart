@@ -1,0 +1,7 @@
+{
+  "Contact": "Amara Singh\nMississauga, ON | amara.singh@example.com | 905-555-0141\ngithub.com/amarasingh",
+  "Education": "Honours Bachelor of Computer Science (Cloud Computing)\nSheridan College\nSep 2023 – Apr 2027\nDean's List, GPA 3.8",
+  "Experience": "Co-op Software Developer\nNorthwind Logistics\nMay 2025 – Aug 2025\nBuilt a React dashboard that tracks 3,000 daily shipments.\nMoved two cron jobs to AWS Lambda and cut hosting costs by 30%.\nIT Help Desk Assistant\nSheridan College\nSep 2024 – Apr 2025\nResolved about 40 student tickets a week.",
+  "Projects": "Campus Parking Finder\nCapstone\n2026\nDjango REST API with PostgreSQL and a React front end.",
+  "Skills": "Python, JavaScript, TypeScript, SQL\nReact, Django, AWS, Docker, Git"
+}
