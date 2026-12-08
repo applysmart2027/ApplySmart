@@ -1,4 +1,8 @@
 from dataclasses import replace
+from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
 
 from .domain import (
     ComparisonResult,
@@ -42,70 +46,36 @@ def find_by_id(student, comparison_id):
     return _to_domain(row)
 
 
-# Finds a comparison for background processing
-def find_by_id_for_processing(comparison_id):
-    try:
-        row = ComparisonModel.objects.get(pk=comparison_id)
-    except ComparisonModel.DoesNotExist:
-        return None
+@transaction.atomic
+def claim_comparison(comparison_id, lease_seconds):
+    """Return the current status and acquire a claim only for queued or abandoned work."""
+    row = ComparisonModel.objects.select_for_update().filter(pk=comparison_id).first()
+    if row is None:
+        return None, None
 
-    return _to_domain(row)
-
-
-# Marks a comparison as being processed
-def save_processing(result):
-    row = ComparisonModel.objects.get(pk=result.id)
-
-    row.status = MatchStatus.PROCESSING.value
-    row.save(update_fields=['status', 'updated_at'])
-
-    return replace(
-        result,
-        status=MatchStatus.PROCESSING,
-    )
+    expired = row.updated_at <= timezone.now() - timedelta(seconds=lease_seconds)
+    if row.status == MatchStatus.QUEUED.value or (row.status == MatchStatus.PROCESSING.value and expired):
+        row.status = MatchStatus.PROCESSING.value
+        row.save(update_fields=['status', 'updated_at'])
+        return _to_domain(row), row.updated_at
+    return _to_domain(row), None
 
 
-# Saves completed matches and gaps
-def save_completed_result(result):
-    row = ComparisonModel.objects.get(pk=result.id)
-
-    row.status = MatchStatus.COMPLETED.value
-    row.result_data = _result_to_json(result)
-    row.failure_reason = ''
-
-    row.save(
-        update_fields=[
-            'status',
-            'result_data',
-            'failure_reason',
-            'updated_at',
-        ]
-    )
-
-    return replace(
-        result,
-        status=MatchStatus.COMPLETED,
-    )
+def finish_comparison(result, claim):
+    # A worker whose lease was reclaimed cannot overwrite a newer attempt's result.
+    return bool(ComparisonModel.objects.filter(
+        pk=result.id, status=MatchStatus.PROCESSING.value, updated_at=claim,
+    ).update(
+        status=result.status.value,
+        result_data=_result_to_json(result) if result.status == MatchStatus.COMPLETED else {},
+        failure_reason=result.failure_reason,
+        updated_at=timezone.now(),
+    ))
 
 
-# Saves a failed comparison
-def save_failed_result(result):
-    row = ComparisonModel.objects.get(pk=result.id)
-
-    row.status = MatchStatus.FAILED.value
-    row.failure_reason = result.failure_reason
-
-    row.save(
-        update_fields=[
-            'status',
-            'failure_reason',
-            'updated_at',
-        ]
-    )
-
-    return replace(
-        result,
-        status=MatchStatus.FAILED,
+def fail_queued_comparison(comparison_id, reason):
+    ComparisonModel.objects.filter(pk=comparison_id, status=MatchStatus.QUEUED.value).update(
+        status=MatchStatus.FAILED.value, failure_reason=reason, updated_at=timezone.now(),
     )
 
 
@@ -130,12 +100,14 @@ def _to_domain(row):
         matched_qualifications=matches,
         qualification_gaps=gaps,
         failure_reason=row.failure_reason,
+        fit_score=row.result_data.get('fitScore'),
     )
 
 
 # Converts completed results into JSON for PostgreSQL
 def _result_to_json(result):
     return {
+        'fitScore': result.fit_score,
         'matchedQualifications': [
             _match_to_json(match)
             for match in result.matched_qualifications
