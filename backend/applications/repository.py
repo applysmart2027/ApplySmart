@@ -15,6 +15,14 @@ def list_for_owner(owner):
     return [_to_domain(row) for row in rows]
 
 
+def get_for_owner(owner, record_id):
+    # Matching keeps record ids as strings, so a non-numeric one must not reach the integer key.
+    if not str(record_id).isdigit():
+        return None
+    row = ApplicationRecordModel.objects.filter(owner_id=owner.id, pk=record_id).first()
+    return _to_domain(row) if row else None
+
+
 def _to_domain(row):
     return ApplicationRecord(
         id=row.pk,
@@ -28,6 +36,9 @@ def _to_domain(row):
         resume_id=row.resume_id,
         resume_name=row.resume_name,
         notes=row.notes,
+        location=row.location,
+        posting_text=row.posting_text,
+        skills=row.skills,
     )
 
 
@@ -45,4 +56,7 @@ def _to_model(record):
         notes=record.notes,
         resume_id=record.resume_id,
         resume_name=record.resume_name,
+        location=record.location,
+        posting_text=record.posting_text,
+        skills=record.skills,
     )

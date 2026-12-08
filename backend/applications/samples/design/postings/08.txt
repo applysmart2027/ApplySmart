@@ -1,0 +1,75 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50776859 (retrieved 2026-12-05)
+Information technology (IT) data analyst
+Posted on November 21, 2026 by
+IT Minds Inc.
+Job details
+Location
+Oakville, ON
+L6H 0H2
+Work location
+Hybrid
+Salary
+42.00 hourly / 30 to 40 hours per week
+Terms of employment
+Permanent employment
+Full time
+Day
+Starts as soon as possible
+Benefits: Other benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3725792
+Overview
+Languages
+English
+Education
+Bachelor's degree
+Information technology
+Data modelling/warehousing and database administration
+Computer technology/computer systems technology
+Experience
+5 years or more
+Hybrid
+Work must be completed both in person and remotely.
+Work setting
+Software company
+Information technology (IT) service provider
+Private sector
+Responsibilities
+Tasks
+Collect data to identify areas for improvement within an organization’s IT infrastructure
+Develop and maintain computer databases
+Enact measures to make sure unauthorized users cannot access the data
+Liaise with staff on data requirements, collection and availability
+Setup the IT infrastructure to allow applications to access databases
+Operate database management systems to analyze data
+Develop and implement data administration policy, standards and models
+Research and document data requirements, data collection and administration policy, and data access rules
+Develop policies and procedures for network access and usage and for the backup and recovery of data
+Write scripts related to stored procedures and triggers
+Experience and specialization
+Computer and technology knowledge
+Desktop applications
+MySQL
+Word processing software
+Python
+Area of specialization
+Scrum
+Additional information
+Personal suitability
+Accurate
+Excellent oral communication
+Excellent written communication
+Accountability
+Benefits
+Other benefits
+Free parking available
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-12

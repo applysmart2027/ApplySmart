@@ -1,5 +1,6 @@
 import { useState, type ChangeEventHandler, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { PastePostingPanel } from './PastePostingPanel';
 import { ResumeSelection } from './ResumeSelection';
 import { TextField } from './TextField';
 import { APPLICATION_STATUSES, type ApplicationDraft } from './types';
@@ -11,11 +12,13 @@ export function ApplicationForm({
   initialDraft,
   submitLabel,
   cancelTo,
+  showPostingImport,
   onSave,
 }: {
   initialDraft: ApplicationDraft;
   submitLabel: string;
   cancelTo: string;
+  showPostingImport?: boolean;
   onSave: (draft: ApplicationDraft) => void | Promise<void>;
 }) {
   const [draft, setDraft] = useState(initialDraft);
@@ -28,7 +31,7 @@ export function ApplicationForm({
   const update: ChangeHandler = (event) =>
     setDraft({ ...draft, [event.target.name]: event.target.value });
 
-  const field = (name: keyof ApplicationDraft) => ({
+  const field = (name: Exclude<keyof ApplicationDraft, 'skills'>) => ({
     name,
     value: draft[name],
     error: errors[name],
@@ -78,8 +81,10 @@ export function ApplicationForm({
         </p>
       )}
 
+      {showPostingImport && <PastePostingPanel draft={draft} onFill={setDraft} />}
       <TextField label="Job title (required)" {...field('jobTitle')} />
       <TextField label="Employer (required)" {...field('employer')} />
+      <TextField label="Location" {...field('location')} />
       <TextField label="Job posting URL" type="url" {...field('postingUrl')} />
       <div className="field">
         <label htmlFor="status">Status</label>

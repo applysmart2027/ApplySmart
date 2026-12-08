@@ -1,6 +1,6 @@
 # ApplySmart backend
 
-The Django project that will serve ApplySmart's data to the React frontend. Today it holds the project settings, sign-in in `accounts/`, saving and listing application records in `applications/`, uploading and listing resume versions in `resumes/`, a health endpoint, and one empty app for each other subsystem. Docker Compose runs it with a PostgreSQL 18 database.
+The Django project that will serve ApplySmart's data to the React frontend. Today it holds the project settings, sign-in in `accounts/`, saving and listing application records and reading job details from pasted postings in `applications/`, uploading and listing resume versions in `resumes/`, a health endpoint, and one empty app for each other subsystem. Docker Compose runs it with a PostgreSQL 18 database.
 
 ## Apps
 
@@ -26,6 +26,7 @@ Work only in your own app. To use another app's data, call a function in its `se
 | `DELETE /api/session/` | 204, and the student is signed out |
 | `GET /api/applications/` | 200 and the signed-in student's application records, oldest first |
 | `POST /api/applications/` with a record | 201 and the saved record with its `id`. 400 with one message per invalid field, keyed by the JSON field name |
+| `POST /api/applications/import-posting/` with `{"postingText"}` | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when the extraction service can't be reached. Each error is `{"detail": message}` |
 | `GET /api/resumes/` | 200 and the signed-in student's resume versions, oldest first |
 | `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, marked `Processing`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions |
 
@@ -40,7 +41,10 @@ An application record is JSON with these fields. The API adds `id` to the record
 | `status` | `Saved`, `Applied`, `Interview`, `Offer`, `Rejected` or `Withdrawn` |
 | `deadline` | A date like `2026-11-30`, or an empty string |
 | `contactEmail` | An address like `name@example.com`, or an empty string |
-| `contactName`, `notes`, `resumeId`, `resumeName` | Any text, or an empty string |
+| `contactName`, `notes`, `resumeId`, `resumeName`, `location`, `postingText` | Any text, or an empty string |
+| `skills` | A list of strings, or an empty list |
+
+`location`, `postingText` and `skills` are filled when the student imports a posting. The Matching app reads them with `get_posting_details(student, record_id)` from `applications/services.py`, which returns the student's own record or `None`.
 
 A resume upload is accepted when the file is a PDF or DOCX of 5 MB or less whose content matches its type (a PDF starts with `%PDF-`; a DOCX is a zip holding `word/document.xml`), the version name is not blank or already used by that student (ignoring case), and the student has fewer than 10 versions. A refused upload stores nothing. The rules and messages are in `resumes/domain.py` and match the frontend's `uploadValidation.ts`.
 
@@ -72,6 +76,8 @@ Every app has the same five files, one per layer of ADR-0006.
 | `models.py` | Database tables as Django models | `ApplicationRecordModel` |
 
 `api.py` calls `services.py`. `services.py` calls `domain.py` and `repository.py`. `repository.py` uses `models.py` and builds objects from `domain.py`. `domain.py` imports none of the other four.
+
+An app that calls an outside service keeps that call in one extra file, so tests can pass the service a test double. `applications/comprehend.py` is the only code that calls Amazon Comprehend, and `resumes/storage.py` is the only code that stores resume files. `applications/posting_rules.py` finds the same kinds of details with patterns and is what the import uses today.
 
 ## Common changes
 
@@ -151,6 +157,9 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `POSTGRES_HOST` | No | `localhost` |
 | `POSTGRES_PORT` | No | `5432` |
 | `RESUME_FILES_DIR` | No | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume |
+| `AWS_PROFILE` | No | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container |
+
+Importing a posting does not call AWS today (see Known limitations). `ComprehendClient` would use the `applysmart` profile, so to try it in Docker sign in first with `aws login --profile applysmart`.
 
 ## Django commands
 
@@ -163,6 +172,8 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `python manage.py runserver` | Starts the development server on port 8000 |
 | `python manage.py seed_students` | Creates the sample students that do not exist yet |
 
+`python -m applications.measure_extraction design` (or `held-out`) runs the job posting import over one folder of 15 sample postings in `applications/samples/` and prints how many fields it got right. It is plain Python and needs no database. [docs/evaluation/import-job-posting-accuracy.md](../docs/evaluation/import-job-posting-accuracy.md) explains the results.
+
 ## Known limitations
 
 - Only `accounts/`, `applications/` and `resumes/` have code. `matching/` and `recommendations/` are empty.
@@ -171,4 +182,5 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 - Resume versions can be uploaded and listed, not renamed, made primary, replaced or deleted, and no endpoint returns a stored file.
 - Uploaded resumes are not parsed: every version stays `Processing`. Text extraction, sorting into sections and the scanned-image check from use case extension 2.a come with parsing.
 - Files are stored on local disk. Private S3 storage on AWS (ADR-0008) needs a second `FileStorage` class.
+- The ApplySmart AWS account's service control policy denies Amazon Comprehend, so importing a posting uses the patterns in `applications/posting_rules.py` instead: a `Company:` or `Location:` line, a name before "is hiring" or after "Join", the line after Job Bank's "Posted on ... by", any "City, Province", and dates. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`. They were measured only on Job Bank postings; other sites' layouts may need more patterns.
 - There is no registration, password reset or account page. The sample students are the only accounts.

@@ -28,3 +28,24 @@ export async function createApplication(draft: ApplicationDraft): Promise<Applic
   });
   return toRecord(await readJson(response));
 }
+
+type ImportedPosting = Pick<
+  ApplicationDraft,
+  'jobTitle' | 'employer' | 'location' | 'deadline' | 'skills'
+>;
+
+const POSTING_UNAVAILABLE =
+  "The posting can't be read right now. Try again, or fill in the fields yourself.";
+
+// The backend explains each refusal in `detail`; anything without one means it could not be reached.
+export async function importJobPosting(postingText: string): Promise<ImportedPosting> {
+  const response = await fetch('/api/applications/import-posting/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+    body: JSON.stringify({ postingText }),
+  }).catch(() => null);
+  if (response?.status === 403) window.location.reload();
+  const body = await response?.json().catch(() => null);
+  if (response?.ok) return body;
+  throw new Error(body?.detail ?? POSTING_UNAVAILABLE);
+}

@@ -1,0 +1,99 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50309180 (retrieved 2026-12-05)
+Computer programmer LMIA requested
+Posted on September 17, 2026 by
+TechSmash Inc.
+Job details
+Location
+62 Ranstone GdnsScarborough, ON
+M1K 2T8
+Work location
+On site
+Salary
+50.00 to 55.00 hourly (To be negotiated) / 40 hours per week
+Terms of employment
+Permanent employment
+Full time
+Day
+Starts as soon as possible
+Benefits: Other benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3674176
+Labour Market Impact Assessment (LMIA) requested
+The employer could not find a Canadian worker for this job and applied for a Labour Market Impact Assessment (LMIA) to hire a temporary foreign worker. Canadian workers, including Canadian citizens and permanent residents, are still encouraged to apply with a Job Bank Plus Account.
+The employer’s LMIA application is currently under review by the Temporary Foreign Worker (TFW) Program. To report abuse of the TFW Program, call the program’s tip line.
+Overview
+Languages
+English
+Education
+Bachelor's degree
+Experience
+5 years or more
+On site
+Work must be completed at the physical location. There is no option to work remotely.
+Work setting
+Office
+Startup company
+Software company
+Responsibilities
+Tasks
+Write, modify, integrate and test software code
+Maintain existing computer programs by making modifications as required
+Communicate technical problems, processes and solutions
+Assist in the collection and documentation of user's requirements
+Write, modify, integrate and test software code for e-commerce and other Internet applications
+Manage incidents
+Experience and specialization
+Computer and technology knowledge
+Jira
+Spring Framework
+XML Technology (XSL,XSD,DTD)
+Java
+Object-Oriented programming languages
+SQL
+Web service design
+Software development
+Amazon Web Services (AWS)
+Git
+MySQL
+Hibernate
+IntelliJ IDEA
+Microservices
+Postman
+MS SQL Server
+Cloud
+Area of work experience
+Design
+Area of specialization
+Scrum
+Development of computer applications
+Development
+Additional information
+Work conditions and physical capabilities
+Fast-paced environment
+Work under pressure
+Tight deadlines
+Personal suitability
+Accurate
+Client focus
+Efficient interpersonal skills
+Excellent oral communication
+Initiative
+Organized
+Team player
+Creativity
+Integrity
+Accountability
+Dependability
+Benefits
+Other benefits
+Free parking available
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-11
