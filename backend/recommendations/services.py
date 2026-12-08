@@ -1,4 +1,6 @@
-from .domain import RecommendationPreferences
+from datetime import date
+from .domain import RecommendationPreferences, calculate_progress
+from applications import services as applications
 from . import repository
 
 # Get saved recommendation preferences for a student
@@ -43,3 +45,12 @@ def get_recommendations(student_id, job_api_client):
 #Get selected job details by job ID
 def get_job_details(job_id, job_api_client):
     return job_api_client.get_job_by_id(job_id)
+
+# Get application progress for a student
+def get_progress(student, today=None):
+    records = applications.list_application_records(student)
+
+    return calculate_progress(
+        records,
+        today or date.today(),
+    )
