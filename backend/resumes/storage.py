@@ -5,7 +5,7 @@ from django.conf import settings
 
 
 class FileStorage(Protocol):
-    """Where resume files are kept. Local disk in this release; private S3 on AWS (ADR-0008)."""
+    """Where resume files are kept: local disk with Docker Compose, private S3 on AWS (ADR-0008)."""
 
     def save(self, key: str, content: bytes) -> None: ...
 
@@ -33,11 +33,53 @@ class LocalFileStorage:
         self._path(key).unlink(missing_ok=True)
 
     def _path(self, key):
-        # Keys come from the service, never from the request; this guards against a bad caller.
-        if Path(key).name != key:
-            raise ValueError(f'Not a storage key: {key!r}')
-        return self.root_path / key
+        return self.root_path / _checked(key)
+
+
+class S3FileStorage:
+    """Keeps files in a private S3 bucket. The bucket blocks all public access (backend README).
+
+    boto3 finds credentials the usual way: the ECS task role on AWS, or a local AWS profile.
+    """
+
+    PREFIX = 'resumes/'
+
+    def __init__(self, bucket, client=None):
+        self.bucket = bucket
+        if client is None:
+            import boto3
+
+            client = boto3.client('s3')
+        self.client = client
+
+    def save(self, key, content):
+        # IfNoneMatch refuses to overwrite, as 'xb' does on disk.
+        self.client.put_object(
+            Bucket=self.bucket,
+            Key=self._object_key(key),
+            Body=content,
+            IfNoneMatch='*',
+            ServerSideEncryption='AES256',
+        )
+
+    def open(self, key):
+        return self.client.get_object(Bucket=self.bucket, Key=self._object_key(key))['Body'].read()
+
+    def delete(self, key):
+        self.client.delete_object(Bucket=self.bucket, Key=self._object_key(key))
+
+    def _object_key(self, key):
+        return self.PREFIX + _checked(key)
+
+
+def _checked(key):
+    # Keys come from the service, never from the request; this guards against a bad caller.
+    if Path(key).name != key or '\\' in key:
+        raise ValueError(f'Not a storage key: {key!r}')
+    return key
 
 
 def default_storage():
+    if settings.RESUME_STORAGE == 's3':
+        return S3FileStorage(settings.RESUME_S3_BUCKET)
     return LocalFileStorage(settings.RESUME_FILES_DIR)
