@@ -35,7 +35,7 @@ npm run dev
 
 Open http://localhost:5173 and sign in as `maya.okafor` or `daniel.reyes` with the password `applysmart-demo`. These are local sample accounts the backend creates when it starts.
 
-Matching shows qualification evidence and a fit score that measures text similarity. Reviewing populated results in the app requires the Resumes team's public parsed-text service. The fixture-backed demonstration and AWS worker setup are in the [backend guide](backend/README.md#resume-matching-and-gap-analysis). The [evaluation report](docs/evaluation/matching-accuracy.md) gives the measured results for 20 synthetic resume and posting pairs.
+Matching shows qualification evidence and a fit score that measures text similarity. It uses the confirmed resume text from SCRUM-415. The [backend guide](backend/README.md#resume-matching-and-gap-analysis) covers the local API demonstration and the merged AWS worker configuration. The [evaluation report](docs/evaluation/matching-accuracy.md) gives the measured results for 20 synthetic resume and posting pairs.
 
 [frontend/README.md](frontend/README.md) lists every script and the checks to run before a pull request. [backend/README.md](backend/README.md) explains what each backend app is for, where code goes, and how to run its tests.
 

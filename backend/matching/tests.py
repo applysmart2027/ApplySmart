@@ -4,7 +4,9 @@ from dataclasses import replace
 from datetime import timedelta
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest import mock
+from unittest import mock, skipUnless
+from xml.sax.saxutils import escape
+from zipfile import ZipFile
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -12,6 +14,8 @@ from django.core.management import CommandError, call_command
 from django.db import DatabaseError
 from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
+
+from resumes import services as resume_services
 
 from . import queue, repository, worker
 from .analysis import analyze_comparison, extract_job_qualifications, similarity_score
@@ -21,7 +25,47 @@ from .models import ComparisonModel
 COMPARISONS_URL = '/api/matching/comparisons/'
 POSTING = 'Required qualifications:\n- Python and SQL\nPreferred: Docker.'
 RESUME = 'Built data reports with Python. Tested pipelines with SQL.'
-PARSED_SERVICE = 'resumes.services.get_parsed_resume_text'
+CONFIRMED_SERVICE = 'resumes.services.get_resume_for_matching'
+HAS_RESUME_PARSING = hasattr(resume_services, 'get_resume_for_matching')
+DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+
+def synthetic_docx():
+    """A real DOCX package containing only text authored for the integration tests."""
+    word_namespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+    paragraphs = ''.join(
+        f'<w:p><w:r><w:t>{escape(line)}</w:t></w:r></w:p>'
+        for line in ('Experience', RESUME, 'Skills', 'Python, SQL')
+    )
+    buffer = io.BytesIO()
+    with ZipFile(buffer, 'w') as package:
+        package.writestr(
+            '[Content_Types].xml',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            f'<Override PartName="/word/document.xml" ContentType="{DOCX_TYPE.removesuffix(".document")}.document.main+xml"/>'
+            '</Types>',
+        )
+        package.writestr(
+            '_rels/.rels',
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Target="word/document.xml" '
+            'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"/>'
+            '</Relationships>',
+        )
+        package.writestr(
+            'word/document.xml',
+            f'<w:document xmlns:w="{word_namespace}"><w:body>{paragraphs}</w:body></w:document>',
+        )
+    return buffer.getvalue()
+
+
+class MissingResumeFixture(Exception):
+    pass
+
+
+class UnconfirmedResumeFixture(Exception):
+    pass
 
 
 class AnalysisTests(SimpleTestCase):
@@ -77,7 +121,7 @@ class ComparisonFixtures:
         super().setUp()
         storage = TemporaryDirectory()
         self.addCleanup(storage.cleanup)
-        self.enterContext(override_settings(RESUME_FILES_DIR=storage.name))
+        self.enterContext(override_settings(RESUME_STORAGE='local', RESUME_FILES_DIR=storage.name))
         self.student = get_user_model().objects.create_user('maya')
         self.other_student = get_user_model().objects.create_user('daniel')
         self.client.force_login(self.student)
@@ -85,7 +129,7 @@ class ComparisonFixtures:
         self.posting_id = self.save_posting()
 
     def upload_resume(self):
-        upload = SimpleUploadedFile('fixture.pdf', b'%PDF-1.7\n', content_type='application/pdf')
+        upload = SimpleUploadedFile('fixture.docx', synthetic_docx(), content_type=DOCX_TYPE)
         response = self.client.post('/api/resumes/', {'file': upload, 'versionName': 'Cloud resume'})
         self.assertEqual(response.status_code, 201, response.content)
         return str(response.json()['id'])
@@ -114,6 +158,24 @@ class ComparisonFixtures:
 
 
 class ComparisonApiTests(ComparisonFixtures, TestCase):
+    def setUp(self):
+        super().setUp()
+        for name, fallback in (
+            ('ResumeNotFoundError', MissingResumeFixture),
+            ('ResumeNotConfirmedError', UnconfirmedResumeFixture),
+        ):
+            self.enterContext(mock.patch.object(
+                resume_services, name, getattr(resume_services, name, fallback), create=True,
+            ))
+        self.get_confirmed_resume = self.enterContext(mock.patch(
+            CONFIRMED_SERVICE, side_effect=self.confirmed_resume_fixture, create=True,
+        ))
+
+    def confirmed_resume_fixture(self, student, resume_id):
+        if (student.id, resume_id) != (self.student.id, int(self.resume_id)):
+            raise resume_services.ResumeNotFoundError()
+        return SimpleNamespace(text=RESUME, skills=('Python', 'SQL'))
+
     def queue_job(self):
         with mock.patch('matching.queue.enqueue_comparison') as enqueue:
             with self.captureOnCommitCallbacks(execute=True):
@@ -132,11 +194,11 @@ class ComparisonApiTests(ComparisonFixtures, TestCase):
 
         def parsed_text(student, resume_id):
             self.assertEqual(student.id, self.student.id)
-            self.assertEqual(resume_id, self.resume_id)
+            self.assertEqual(resume_id, int(self.resume_id))
             self.assertEqual(self.result(identifier).json()['status'], 'Processing')
-            return RESUME
+            return self.confirmed_resume_fixture(student, resume_id)
 
-        with mock.patch(PARSED_SERVICE, create=True, side_effect=parsed_text) as lookup:
+        with mock.patch(CONFIRMED_SERVICE, side_effect=parsed_text) as lookup:
             self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
             self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
             lookup.assert_called_once()
@@ -188,17 +250,33 @@ class ComparisonApiTests(ComparisonFixtures, TestCase):
 
     def test_missing_resume_integration_and_unparsed_resume(self):
         identifier = self.queue_job()
-        with mock.patch(PARSED_SERVICE, new=None, create=True):
+        with mock.patch(CONFIRMED_SERVICE, new=None):
+            response = self.create_comparison()
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json(), {'resumeId': 'Resume matching is temporarily unavailable.'})
             self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
-        self.assertEqual(self.result(identifier).json()['failureReason'], 'Resume text is temporarily unavailable.')
+        self.assertEqual(self.result(identifier).json()['failureReason'], 'Resume matching is temporarily unavailable.')
 
         identifier = self.queue_job()
-        with mock.patch(PARSED_SERVICE, return_value=' ', create=True):
+        with mock.patch(CONFIRMED_SERVICE, return_value=SimpleNamespace(text=' ')):
             self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
         result = self.result(identifier).json()
         self.assertEqual(result['status'], 'Failed')
-        self.assertIn('no parsed text', result['failureReason'])
+        self.assertIn('no readable text', result['failureReason'])
         self.assertIsNone(result['fitScore'])
+
+    def test_worker_revalidates_confirmation_and_ownership(self):
+        for failure, message in (
+            (resume_services.ResumeNotConfirmedError, 'Review and confirm the selected resume before comparing.'),
+            (resume_services.ResumeNotFoundError, 'Choose one of your resumes to compare.'),
+        ):
+            with self.subTest(failure=failure):
+                identifier = self.queue_job()
+                with mock.patch(CONFIRMED_SERVICE, side_effect=failure):
+                    self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
+                result = self.result(identifier).json()
+                self.assertEqual(result['status'], 'Failed')
+                self.assertEqual(result['failureReason'], message)
 
     def test_posting_unavailable_when_the_worker_runs(self):
         identifier = self.queue_job()
@@ -208,10 +286,9 @@ class ComparisonApiTests(ComparisonFixtures, TestCase):
 
     def test_processing_failure_and_retry_then_success(self):
         identifier = self.queue_job()
-        with mock.patch(PARSED_SERVICE, return_value=RESUME, create=True):
-            with self.assertLogs('matching.worker', level='ERROR') as logs:
-                with mock.patch('matching.worker.analyze_comparison', side_effect=RuntimeError('private text')):
-                    self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
+        with self.assertLogs('matching.worker', level='ERROR') as logs:
+            with mock.patch('matching.worker.analyze_comparison', side_effect=RuntimeError('private text')):
+                self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
         failed = self.result(identifier).json()
         self.assertNotIn('private text', str(logs.output))
         self.assertEqual(failed['failureReason'], 'Comparison could not be completed.')
@@ -227,8 +304,7 @@ class ComparisonApiTests(ComparisonFixtures, TestCase):
         self.assertEqual(retried['jobPostingId'], self.posting_id)
         enqueue.assert_called_once_with(retried['id'])
         self.assertEqual(self.retry(retried['id']).json()['id'], retried['id'])
-        with mock.patch(PARSED_SERVICE, return_value=RESUME, create=True):
-            self.assertTrue(worker.process_comparison(retried['id'], queue.VISIBILITY_TIMEOUT))
+        self.assertTrue(worker.process_comparison(retried['id'], queue.VISIBILITY_TIMEOUT))
         self.assertEqual(self.result(retried['id']).json()['status'], 'Completed')
         self.assertEqual(self.result(identifier).json()['status'], 'Failed')
 
@@ -249,8 +325,7 @@ class ComparisonApiTests(ComparisonFixtures, TestCase):
 
     def test_comparison_privacy_and_unavailable_result(self):
         identifier = self.queue_job()
-        with mock.patch(PARSED_SERVICE, return_value=RESUME, create=True):
-            self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
+        self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
         self.client.force_login(self.other_student)
         for response in (self.result(identifier), self.retry(identifier), self.result(999999)):
             self.assertEqual(response.status_code, 404)
@@ -275,29 +350,94 @@ class ComparisonApiTests(ComparisonFixtures, TestCase):
     def test_duplicate_delivery_waits_and_expired_claim_can_be_reclaimed(self):
         identifier = self.queue_job()
         result, abandoned_claim = repository.claim_comparison(identifier, queue.VISIBILITY_TIMEOUT)
-        with mock.patch(PARSED_SERVICE, return_value=RESUME, create=True) as lookup:
-            self.assertFalse(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
-            lookup.assert_not_called()
-            ComparisonModel.objects.filter(pk=identifier).update(updated_at=timezone.now() - timedelta(minutes=5))
-            self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
+        self.get_confirmed_resume.reset_mock()
+        self.assertFalse(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
+        self.get_confirmed_resume.assert_not_called()
+        ComparisonModel.objects.filter(pk=identifier).update(updated_at=timezone.now() - timedelta(minutes=5))
+        self.assertTrue(worker.process_comparison(identifier, queue.VISIBILITY_TIMEOUT))
         stale = replace(result, status=MatchStatus.FAILED, failure_reason='Late failure')
         self.assertFalse(repository.finish_comparison(stale, abandoned_claim))
         self.assertEqual(self.result(identifier).json()['status'], 'Completed')
         self.assertTrue(worker.process_comparison(999999, queue.VISIBILITY_TIMEOUT))
 
 
-class LocalQueueTests(ComparisonFixtures, TransactionTestCase):
-    @override_settings(MATCHING_QUEUE_BACKEND='local')
-    def test_committed_comparison_runs_in_the_local_thread_pool(self):
-        def parsed_text(student, version_id):
-            return RESUME if (student.id, version_id) == (self.student.id, self.resume_id) else None
+@skipUnless(HAS_RESUME_PARSING, 'Requires the SCRUM-415 resume parsing service')
+@override_settings(MATCHING_QUEUE_BACKEND='local')
+class ParsedResumeIntegrationTests(ComparisonFixtures, TransactionTestCase):
+    def wait_for_comparison(self, response):
+        self.assertEqual(response.status_code, 202, response.content)
+        # A barrier on the single worker lets the actual background job finish.
+        queue._executor.submit(lambda: None).result(timeout=15)
+        return self.result(response.json()['id']).json()
 
-        with mock.patch(PARSED_SERVICE, create=True, side_effect=parsed_text):
-            created = self.create_comparison()
-            self.assertEqual(created.status_code, 202)
-            # A barrier on the single worker lets the actual background job finish.
-            queue._executor.submit(lambda: None).result(timeout=15)
-        self.assertEqual(self.result(created.json()['id']).json()['status'], 'Completed')
+    def confirm_resume(self, identifier):
+        response = self.client.post(f'/api/resumes/{identifier}/confirm/')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['parseStatus'], 'Confirmed')
+
+    def test_upload_review_confirm_and_compare_real_docx(self):
+        review = self.client.get(f'/api/resumes/{self.resume_id}/')
+        self.assertEqual(review.status_code, 200)
+        self.assertEqual(review.json()['parseStatus'], 'Needs review')
+        self.assertIn(RESUME, review.json()['sections']['Experience'])
+        self.assertEqual(review.json()['skills'], ['Python', 'SQL'])
+        unconfirmed = self.create_comparison()
+        self.assertEqual(unconfirmed.status_code, 400)
+        self.assertIn('confirm', unconfirmed.json()['resumeId'])
+        self.assertFalse(ComparisonModel.objects.exists())
+
+        self.confirm_resume(self.resume_id)
+        result = self.wait_for_comparison(self.create_comparison())
+        self.assertEqual(result['status'], 'Completed')
+        self.assertEqual(result['fitScore'], similarity_score(f'Experience\n{RESUME}\nSkills\nPython, SQL', POSTING))
+        self.assertGreater(result['fitScore'], 0)
+        matches = {item['qualification']['title']: item for item in result['matchedQualifications']}
+        self.assertEqual(set(matches), {'Python', 'SQL'})
+        self.assertEqual(matches['Python']['qualification']['priority'], 'Required')
+        self.assertEqual(matches['Python']['qualification']['jobEvidence'], '- Python and SQL')
+        self.assertEqual(matches['Python']['resumeEvidence'], 'Built data reports with Python.')
+        self.assertEqual(matches['SQL']['resumeEvidence'], 'Tested pipelines with SQL.')
+        self.assertEqual(result['qualificationGaps'][0]['qualification']['title'], 'Docker')
+        self.assertEqual(result['qualificationGaps'][0]['qualification']['priority'], 'Preferred')
+        self.assertEqual(result['qualificationGaps'][0]['qualification']['jobEvidence'], 'Preferred: Docker.')
+        self.assertEqual(len(result['qualificationGaps']), 1)
+
+    def test_processing_failure_then_retry_with_real_resume(self):
+        self.confirm_resume(self.resume_id)
+        with self.assertLogs('matching.worker', level='ERROR'):
+            with mock.patch('matching.worker.analyze_comparison', side_effect=RuntimeError):
+                failed = self.wait_for_comparison(self.create_comparison())
+        self.assertEqual(failed['status'], 'Failed')
+        self.assertEqual(failed['failureReason'], 'Comparison could not be completed.')
+        retried = self.wait_for_comparison(self.retry(failed['id']))
+        self.assertNotEqual(failed['id'], retried['id'])
+        self.assertEqual(retried['status'], 'Completed')
+
+    def test_real_resume_posting_and_comparison_stay_private(self):
+        self.confirm_resume(self.resume_id)
+        result = self.wait_for_comparison(self.create_comparison())
+        self.assertEqual(result['status'], 'Completed')
+        self.client.force_login(self.other_student)
+        other_resume_id = self.upload_resume()
+        self.confirm_resume(other_resume_id)
+        other_posting_id = self.save_posting()
+        self.assertEqual(self.client.get(f'/api/resumes/{self.resume_id}/').status_code, 404)
+        self.assertEqual(self.client.get(f'/api/resumes/{self.resume_id}/file/').status_code, 404)
+        self.assertEqual(self.client.post(f'/api/resumes/{self.resume_id}/confirm/').status_code, 404)
+        postings = self.client.get('/api/applications/')
+        self.assertEqual(postings.status_code, 200)
+        self.assertEqual([str(posting['id']) for posting in postings.json()], [other_posting_id])
+        foreign_resume = self.create_comparison(jobPostingId=other_posting_id)
+        self.assertEqual(foreign_resume.status_code, 400)
+        self.assertEqual(foreign_resume.json(), {'resumeId': 'Choose one of your resumes to compare.'})
+        foreign_posting = self.create_comparison(resumeId=other_resume_id)
+        self.assertEqual(foreign_posting.status_code, 400)
+        self.assertEqual(foreign_posting.json(), {
+            'jobPostingId': 'Choose one of your saved job postings to compare.',
+        })
+        self.assertEqual(self.result(result['id']).status_code, 404)
+        self.assertEqual(self.retry(result['id']).status_code, 404)
+        self.assertEqual(ComparisonModel.objects.count(), 1)
 
 
 class SqsQueueTests(SimpleTestCase):

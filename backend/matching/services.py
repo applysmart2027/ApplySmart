@@ -33,6 +33,31 @@ def _owned_posting(student, posting_id):
     return application_services.get_posting_details(student, posting_id)
 
 
+def _confirmed_resume_text(student, resume_id):
+    invalid_selection = 'Choose one of your resumes to compare.'
+    if not (resume_id.isascii() and resume_id.isdecimal()):
+        raise ComparisonInputUnavailable(invalid_selection)
+    version_id = int(resume_id)
+    if not 0 < version_id <= 2**63 - 1:
+        raise ComparisonInputUnavailable(invalid_selection)
+
+    # SCRUM-415 may arrive after this branch. Until then, reject the comparison explicitly.
+    get_resume = getattr(resume_services, 'get_resume_for_matching', None)
+    if get_resume is None:
+        raise ComparisonInputUnavailable('Resume matching is temporarily unavailable.')
+
+    try:
+        content = get_resume(student, version_id)
+    except resume_services.ResumeNotFoundError as error:
+        raise ComparisonInputUnavailable(invalid_selection) from error
+    except resume_services.ResumeNotConfirmedError as error:
+        raise ComparisonInputUnavailable('Review and confirm the selected resume before comparing.') from error
+
+    if not has_usable_text(content.text):
+        raise ComparisonInputUnavailable('The selected resume has no readable text.')
+    return content.text
+
+
 def create_comparison(student, resume_id, job_posting_id):
     from .queue import enqueue_comparison
 
@@ -41,8 +66,11 @@ def create_comparison(student, resume_id, job_posting_id):
     errors = {}
     if not resume_id:
         errors['resumeId'] = 'Choose a resume to compare.'
-    elif not any(str(version.id) == resume_id for version in resume_services.list_resume_versions(student)):
-        errors['resumeId'] = 'Choose one of your resumes to compare.'
+    else:
+        try:
+            _confirmed_resume_text(student, resume_id)
+        except ComparisonInputUnavailable as error:
+            errors['resumeId'] = str(error)
 
     if not job_posting_id:
         errors['jobPostingId'] = 'Choose a job posting to compare.'
@@ -96,13 +124,4 @@ def get_comparison_texts(result):
     if posting is None or not has_usable_text(posting.posting_text):
         raise ComparisonInputUnavailable('The selected job posting text is unavailable.')
 
-    get_parsed_text = getattr(resume_services, 'get_parsed_resume_text', None)
-    if get_parsed_text is None:
-        raise ComparisonInputUnavailable('Resume text is temporarily unavailable.')
-
-    resume_text = get_parsed_text(student, result.resume_id)
-    if not has_usable_text(resume_text):
-        raise ComparisonInputUnavailable(
-            'The selected resume has no parsed text available. Choose a resume with a completed parse.',
-        )
-    return resume_text, posting.posting_text
+    return _confirmed_resume_text(student, result.resume_id), posting.posting_text
