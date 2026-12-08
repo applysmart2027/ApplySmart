@@ -1,6 +1,6 @@
 # ApplySmart backend
 
-The Django project that will serve ApplySmart's data to the React frontend. Today it holds the project settings, sign-in in `accounts/`, saving and listing application records and reading job details from pasted postings in `applications/`, uploading, parsing, listing and confirming resume versions in `resumes/`, a health endpoint, and one empty app for each other subsystem. Docker Compose runs it with a PostgreSQL 18 database.
+The Django project serves ApplySmart's React frontend. It handles project settings, sign-in in `accounts/`, saved applications and posting import in `applications/`, resume parsing and confirmation in `resumes/`, and resume-to-posting comparisons in `matching/`. Docker Compose runs it with a PostgreSQL 18 database.
 
 ## Apps
 
@@ -32,6 +32,9 @@ Work only in your own app. To use another app's data, call a function in its `se
 | `GET /api/resumes/<id>/` | 200 and the version with its parsed `sections` and `skills`. 404 with `{"detail": "Resume not found."}` when the version doesn't exist or belongs to another student |
 | `GET /api/resumes/<id>/file/` | 200 and the uploaded file: a PDF opens in the page, a DOCX downloads. 404 as above |
 | `POST /api/resumes/<id>/confirm/` | 200 and the version, now `Confirmed`. 404 as above. 409 with `{"detail": reason}` unless the version is `Needs review` |
+| `POST /api/matching/comparisons/` with `{"resumeId", "jobPostingId"}` | 202 and the queued comparison. 400 with selection errors keyed by field name |
+| `GET /api/matching/comparisons/<id>/` | 200 and the owner's status, evidence, gaps, and numeric `fitScore` when available. 404 when the result is unavailable to the student |
+| `POST /api/matching/comparisons/<id>/retry/` | 202 and a new comparison for an owned failed attempt, or the existing comparison for any other status. 400 when the original selections are unavailable. 404 when the attempt is unavailable to the student |
 
 Every endpoint needs a signed-in student unless its view sets `permission_classes = [AllowAny]`; `REST_FRAMEWORK` in `settings.py` makes that the default. A browser request that changes data (POST, PUT, PATCH, DELETE) must send the value of the `csrftoken` cookie in an `X-CSRFToken` header, or Django answers 403.
 
@@ -204,6 +207,9 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `RESUME_FILES_DIR` | No | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume |
 | `RESUME_S3_BUCKET` | When `RESUME_STORAGE` is `s3` | |
 | `AWS_PROFILE` | No | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container |
+| `MATCHING_QUEUE_BACKEND` | On AWS, set `sqs` | `local` |
+| `MATCHING_SQS_QUEUE_URL` | When the backend is `sqs` | Empty |
+| `AWS_DEFAULT_REGION` or `AWS_REGION` | Set to the SQS queue region on AWS | The SDK's configured default region |
 
 Importing a posting does not call AWS today (see Known limitations). `ComprehendClient` would use the `applysmart` profile, so to try it in Docker sign in first with `aws login --profile applysmart`.
 
@@ -218,12 +224,76 @@ Importing a posting does not call AWS today (see Known limitations). `Comprehend
 | `python manage.py runserver` | Starts the development server on port 8000 |
 | `python manage.py seed_students` | Creates the sample students that do not exist yet |
 | `python manage.py measure_section_accuracy` | Measures how well parsing sorts the sample resumes into sections |
+| `python manage.py run_matching_worker` | Polls SQS for comparisons in an ECS worker task |
 
 `python -m applications.measure_extraction design` (or `held-out`) runs the job posting import over one folder of 15 sample postings in `applications/samples/` and prints how many fields it got right. It is plain Python and needs no database. [docs/evaluation/import-job-posting-accuracy.md](../docs/evaluation/import-job-posting-accuracy.md) explains the results.
 
+## Resume Matching and Gap Analysis
+
+Matching follows ADR-0006 and ADR-0007. The API and worker use `applications.services.get_posting_details(student, record_id)` for the student's saved posting and the SCRUM-415 service `resumes.services.get_resume_for_matching(student, resume_id)` for an owned, confirmed version. The latter accepts an integer resume ID and returns `ResumeContent`. Matching uses its original `text` to support evidence and similarity scoring. The Resumes service raises `ResumeNotFoundError` for missing or foreign versions and `ResumeNotConfirmedError` for versions that still need confirmation. Matching maps these to field errors at submission and retry, then rechecks both sources when the worker runs. If SCRUM-415 is absent, Matching reports that resume matching is temporarily unavailable.
+
+The plain-Python analysis uses a curated dictionary with word boundaries and deterministic rules for aliases, common priority headings, and local cues. Evidence comes from source excerpts. Text similarity is computed with scikit-learn 1.8.0 using TF-IDF over the pair and cosine similarity. The score appears as a percentage with one decimal place. Hiring and interview decisions depend on factors outside this score. The worker stores the score alongside qualifications in `ComparisonModel.result_data`. Older completed prototype records return `fitScore: null` and require a new run to show evidence. PostgreSQL uses the existing schema. See the [evaluation report](../docs/evaluation/matching-accuracy.md) for the score calculation and measured limitations.
+
+### Local verification and demo
+
+From the repository root, copy `.env.example` to `.env` if it does not exist, then run:
+
+```bash
+docker compose up --build
+docker compose run --rm backend python manage.py test matching
+docker compose run --rm backend python manage.py test
+docker compose run --rm --no-deps backend python -m matching.measure_accuracy
+```
+
+The default `local` backend uses an in-process worker and requires no AWS credentials. Use the local Compose commands for a development demonstration. In `frontend/`, run `npm ci`, `npm run dev`, `npm test`, `npm run build`, and `npm run lint`.
+
+1. Open `http://localhost:5173` and sign in as `maya.okafor` with the local demo password `applysmart-demo`.
+2. In Applications, create a record. Open **Fill from a job posting (optional)**, paste the full posting, click **Fill fields**, check the job title and employer, then click **Save application**. For a controlled demo posting, use:
+
+   ```text
+   Cloud Support Co-op
+   Company: Example Labs
+   Required qualifications:
+   - Python and SQL
+   Preferred qualifications:
+   - Docker
+   ```
+
+3. In **My Resumes**, upload a synthetic PDF or DOCX, open the version marked **Needs review**, and select **Confirm resume**. The app saves confirmation through `POST /api/resumes/<id>/confirm/`. Check the parsed sections, skills, and **Confirmed** status with `GET /api/resumes/<id>/`. Submitting an unconfirmed version to the Matching API returns 400.
+4. Submit the confirmed resume ID and saved application ID to `POST /api/matching/comparisons/` as `resumeId` and `jobPostingId`. Poll `GET /api/matching/comparisons/<id>/` until it returns **Completed**. A resume mentioning Python and SQL with no Docker should yield two required matches and a preferred Docker gap. Check both excerpts and the fit score. The confirmed resume and saved posting also appear in **Resume Matching** after reopening the page, where **Refresh Status** can show the result of a comparison started there.
+5. Exercise the repeatable workflow, including an injected worker failure followed by a retry and a second student's access checks, with the real DOCX integration tests:
+
+   ```bash
+   docker compose run --rm backend python manage.py test matching.tests.ParsedResumeIntegrationTests --verbosity 2
+   ```
+
+These tests create a synthetic DOCX, use PostgreSQL and the actual parser and confirmation endpoint, and wait for the local worker to store a result. On a checkout that lacks SCRUM-415 they are skipped. The remaining Matching tests exercise the service contract with test doubles.
+
+The December 8 local HTTP smoke test used the same synthetic DOCX and posting. It returned a 21.3% fit score with required Python and SQL matches and a preferred Docker gap.
+
+### ECS and SQS handoff
+
+Terraform PR #8 configures the standard `applysmart-matching` queue in `us-east-2`, a Fargate web service, a dedicated Fargate worker, and a private resume bucket. Both services use the same backend image and RDS database. The web task applies migrations and starts Gunicorn. The worker runs `python manage.py run_matching_worker` with no inbound port. The tasks share settings and use separate application IAM roles. [Terraform configuration and deployment guide](../terraform/README.md)
+
+| Setting | Web producer | Worker |
+|---|---|---|
+| `MATCHING_QUEUE_BACKEND` | `sqs` | `sqs` |
+| `MATCHING_SQS_QUEUE_URL` | Exact HTTPS URL of the standard matching queue | Same URL |
+| `AWS_DEFAULT_REGION` | `us-east-2` in the merged Terraform | Same region |
+| `RESUME_STORAGE`, `RESUME_S3_BUCKET` | `s3` and the Terraform-managed private bucket | Same settings |
+| `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PORT` | Use the existing deployed RDS settings. Port defaults to `5432` | Same settings |
+| `POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY` | Existing ECS secrets | Same secrets |
+| ECS task role on the queue ARN | `sqs:SendMessage` | `sqs:ReceiveMessage`, `sqs:DeleteMessage` |
+| ECS task role on objects in the private resume bucket | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` | `s3:GetObject` |
+
+The SDK receives credentials from each ECS task role. SCRUM-415 stores original uploads under `resumes/` in the private S3 bucket and the parsed text in PostgreSQL. Matching reads the stored text through the Resumes service. The execution role supplies the image, startup secrets, and logs. [ECS task IAM role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)
+
+The API submits a comparison ID after PostgreSQL commits. The worker long-polls for one message at a time with a 20-second wait and a 120-second visibility timeout supplied to SQS on receive. It claims the row for the same window and acknowledges after a final state is stored, when the row is already terminal or gone, or when the message is malformed. Redelivery can reclaim an expired claim. An older worker's result cannot overwrite a reclaimed attempt. Invalid documents and analysis failures become student-visible failures and **Retry Comparison** starts a fresh attempt. Database and SQS errors leave messages available for redelivery. A process interruption between the database commit and enqueue can leave a queued row without a message. The local queue is in memory, so restarting the web process can also interrupt in-flight local work. [SQS visibility and redelivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
+
+For the release smoke test, Anthony should publish one image from a revision containing both features, roll the backend and worker to that image, and check that the backend applied `resumes.0002_parsed_sections`. Then upload and confirm a synthetic DOCX, fetch the original through the owner-scoped file endpoint, and verify a submitted comparison reaches **Completed** through SQS. Check both tasks' CloudWatch logs if it stalls. The merged queue has no dead-letter queue; deployment verification is still pending.
+
 ## Known limitations
 
-- Only `accounts/`, `applications/` and `resumes/` have code. `matching/` and `recommendations/` are empty.
 - Application records can be created and listed, not changed or deleted.
 - `resumeId` and `resumeName` are stored as the frontend sends them. Nothing checks them against the student's resume versions yet.
 - The ApplySmart AWS account's service control policy denies Amazon Comprehend, so importing a posting uses the patterns in `applications/posting_rules.py` instead: a `Company:` or `Location:` line, a name before "is hiring" or after "Join", the line after Job Bank's "Posted on ... by", any "City, Province", and dates. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`. They were measured only on Job Bank postings; other sites' layouts may need more patterns.

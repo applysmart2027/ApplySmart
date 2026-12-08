@@ -44,23 +44,6 @@
   margin: 0;
 }
 
-/* Processing progress area */
-.matching-progress {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.matching-progress progress {
-  width: 100%;
-  height: 1rem;
-  accent-color: var(--color-accent);
-}
-
-.matching-progress span {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
 /* Status text used on the failed comparison screen */
 .matching-status {
   font-size: var(--text-lg);
@@ -72,23 +55,22 @@
 }
 
 /* Summary shown above the comparison results */
-.alignment-summary {
+.fit-summary {
   display: grid;
   gap: var(--space-3);
   margin-bottom: var(--space-6);
   padding: var(--space-6);
 }
 
-.alignment-summary > div {
+.fit-summary > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
 }
 
-.alignment-summary strong {
+.fit-summary strong {
   font-size: var(--text-lg);
-  color: var(--color-success);
 }
 
 .matching-eyebrow {
@@ -135,6 +117,7 @@
   margin-top: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 /* Required, preferred, or unspecified qualification label */
@@ -167,7 +150,7 @@
   .matching-form,
   .matching-card,
   .matching-result-card,
-  .alignment-summary {
+  .fit-summary {
     padding: var(--space-4);
   }
 }

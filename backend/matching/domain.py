@@ -54,6 +54,7 @@ class ComparisonResult:
     matched_qualifications: list[QualificationMatch] = field(default_factory=list)
     qualification_gaps: list[QualificationGap] = field(default_factory=list)
     failure_reason: str = ''
+    fit_score: float | None = None
 
     # A student can only access their own comparison
     def is_owned_by(self, student):

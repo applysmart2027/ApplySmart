@@ -70,3 +70,7 @@ RESUME_FILES_DIR = os.environ.get(
     'RESUME_FILES_DIR', str(Path(__file__).resolve().parent.parent / 'resume_files')
 )
 RESUME_S3_BUCKET = os.environ['RESUME_S3_BUCKET'] if RESUME_STORAGE == 's3' else ''
+
+MATCHING_QUEUE_BACKEND = os.environ.get('MATCHING_QUEUE_BACKEND', 'local')
+MATCHING_SQS_QUEUE_URL = os.environ.get('MATCHING_SQS_QUEUE_URL', '')
+MATCHING_AWS_REGION = os.environ.get('AWS_DEFAULT_REGION') or os.environ.get('AWS_REGION')

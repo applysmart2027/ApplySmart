@@ -4,6 +4,7 @@ import { ResumesPage } from './ResumesPage';
 import { ReviewResumePage } from './ReviewResumePage';
 
 export { ResumesProvider } from './ResumesProvider';
+export { listResumes } from './api';
 
 export const resumesRoutes: RouteObject[] = [
   { path: 'resumes', Component: ResumesPage },

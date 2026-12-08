@@ -1,16 +1,16 @@
 import { PageHeader } from '../../shared/ui/PageHeader';
 import type { MatchStatus } from './types';
 
-
 type ComparisonProcessingViewProps = {
   resumeName: string;
   jobTitle: string;
   company: string;
   status: MatchStatus;
+  busy: boolean;
+  problem: string;
   onRefresh: () => void;
   onBack: () => void;
 };
-
 
 // Screen shown while ApplySmart is processing the comparison
 export function ComparisonProcessingView({
@@ -18,6 +18,8 @@ export function ComparisonProcessingView({
   jobTitle,
   company,
   status,
+  busy,
+  problem,
   onRefresh,
   onBack,
 }: ComparisonProcessingViewProps) {
@@ -25,7 +27,7 @@ export function ComparisonProcessingView({
     <section>
       <PageHeader
         title="Comparison Processing"
-        subtitle="ApplySmart is analyzing your resume against the selected job posting."
+        subtitle="Check the status of your resume and job posting comparison."
       />
 
       <div className="matching-card panel">
@@ -44,41 +46,28 @@ export function ComparisonProcessingView({
 
           <div>
             <dt>Current Status</dt>
-            <dd>{status}</dd>
+            <dd role="status">{status}</dd>
           </div>
         </dl>
 
-        <div className="matching-progress">
-          <p>
-            Extracting and comparing qualifications...
-          </p>
-
-          <progress value={65} max={100}>
-            65%
-          </progress>
-
-          <span>65% complete</span>
-        </div>
-
         <p className="matching-help">
-          Required and preferred qualifications are being checked
-          against the selected resume.
+          {status === 'Queued'
+            ? 'Your comparison is waiting for a worker.'
+            : 'ApplySmart is reviewing qualifications in the selected documents.'}
         </p>
+        {problem && <p role="alert">{problem}</p>}
 
         <div className="matching-actions">
           <button
             className="button button-primary"
             type="button"
             onClick={onRefresh}
+            disabled={busy}
           >
             Refresh Status
           </button>
 
-          <button
-            className="button"
-            type="button"
-            onClick={onBack}
-          >
+          <button className="button" type="button" onClick={onBack} disabled={busy}>
             Back to Comparisons
           </button>
         </div>
