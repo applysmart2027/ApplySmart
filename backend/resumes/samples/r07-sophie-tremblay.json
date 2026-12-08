@@ -1,0 +1,8 @@
+{
+  "Contact": "Sophie Tremblay\nsophie.tremblay@example.com | 514-555-0199 | Montreal, QC",
+  "Summary": "Mobile developer who has shipped two apps to the App Store.",
+  "Experience": "iOS Developer Intern\nLightspeed\nMay 2025 – Dec 2025\nBuilt the SwiftUI checkout screen used in 9,000 stores.\nRaised unit test coverage from 41% to 78%.",
+  "Projects": "StudyBuddy\nApp Store\n2024\nFlashcard app with spaced repetition, 4.7 stars from 300 ratings.",
+  "Skills": "Swift, SwiftUI, Kotlin, Firebase, Xcode, Git",
+  "Education": "Bachelor of Computer Science\nConcordia University\n2022 – 2026"
+}

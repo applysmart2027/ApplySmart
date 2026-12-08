@@ -1,6 +1,6 @@
 # ApplySmart backend
 
-The Django project that will serve ApplySmart's data to the React frontend. Today it holds the project settings, sign-in in `accounts/`, saving and listing application records in `applications/`, uploading and listing resume versions in `resumes/`, a health endpoint, and one empty app for each other subsystem. Docker Compose runs it with a PostgreSQL 18 database.
+The Django project that will serve ApplySmart's data to the React frontend. Today it holds the project settings, sign-in in `accounts/`, saving and listing application records and reading job details from pasted postings in `applications/`, uploading, parsing, listing and confirming resume versions in `resumes/`, a health endpoint, and one empty app for each other subsystem. Docker Compose runs it with a PostgreSQL 18 database.
 
 ## Apps
 
@@ -26,8 +26,12 @@ Work only in your own app. To use another app's data, call a function in its `se
 | `DELETE /api/session/` | 204, and the student is signed out |
 | `GET /api/applications/` | 200 and the signed-in student's application records, oldest first |
 | `POST /api/applications/` with a record | 201 and the saved record with its `id`. 400 with one message per invalid field, keyed by the JSON field name |
+| `POST /api/applications/import-posting/` with `{"postingText"}` | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when the extraction service can't be reached. Each error is `{"detail": message}` |
 | `GET /api/resumes/` | 200 and the signed-in student's resume versions, oldest first |
-| `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, marked `Processing`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions |
+| `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, parsed: `Needs review`, or `Failed` with a `failureReason`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions |
+| `GET /api/resumes/<id>/` | 200 and the version with its parsed `sections` and `skills`. 404 with `{"detail": "Resume not found."}` when the version doesn't exist or belongs to another student |
+| `GET /api/resumes/<id>/file/` | 200 and the uploaded file: a PDF opens in the page, a DOCX downloads. 404 as above |
+| `POST /api/resumes/<id>/confirm/` | 200 and the version, now `Confirmed`. 404 as above. 409 with `{"detail": reason}` unless the version is `Needs review` |
 
 Every endpoint needs a signed-in student unless its view sets `permission_classes = [AllowAny]`; `REST_FRAMEWORK` in `settings.py` makes that the default. A browser request that changes data (POST, PUT, PATCH, DELETE) must send the value of the `csrftoken` cookie in an `X-CSRFToken` header, or Django answers 403.
 
@@ -40,11 +44,55 @@ An application record is JSON with these fields. The API adds `id` to the record
 | `status` | `Saved`, `Applied`, `Interview`, `Offer`, `Rejected` or `Withdrawn` |
 | `deadline` | A date like `2026-11-30`, or an empty string |
 | `contactEmail` | An address like `name@example.com`, or an empty string |
-| `contactName`, `notes`, `resumeId`, `resumeName` | Any text, or an empty string |
+| `contactName`, `notes`, `resumeId`, `resumeName`, `location`, `postingText` | Any text, or an empty string |
+| `skills` | A list of strings, or an empty list |
+
+`location`, `postingText` and `skills` are filled when the student imports a posting. The Matching app reads them with `get_posting_details(student, record_id)` from `applications/services.py`, which returns the student's own record or `None`.
 
 A resume upload is accepted when the file is a PDF or DOCX of 5 MB or less whose content matches its type (a PDF starts with `%PDF-`; a DOCX is a zip holding `word/document.xml`), the version name is not blank or already used by that student (ignoring case), and the student has fewer than 10 versions. A refused upload stores nothing. The rules and messages are in `resumes/domain.py` and match the frontend's `uploadValidation.ts`.
 
-Resume files are kept by `resumes/storage.py` in the folder `RESUME_FILES_DIR`, under a random name, never the name the student uploaded. No URL serves that folder, so a file is reachable only through the `resumes` app, which answers each student about their own versions only.
+A resume version is JSON with `id`, `versionName`, `parseStatus`, `isPrimary`, `uploaded` (a date like `2026-12-07`), `fileType` (`pdf` or `docx`), `parseAttempts` (always 1 until Retry is built), `failureReason` (empty unless `Failed`), `sections` and `skills`. `sections` always has the keys `Contact`, `Summary`, `Education`, `Experience`, `Skills` and `Projects`, each holding the text read under that heading, or an empty string when parsing didn't find it. `skills` lists the Skills section one item per comma, bullet or line, each once.
+
+### Parsing
+
+The upload parses the file before it answers, as the Upload Resume collaboration shows: `ResumeTextExtractor` in `resumes/parsing.py` reads the text (pypdf for a PDF, the document XML for a DOCX), `SectionSplitter` sorts the lines into sections by their headings, and the version moves from `Processing` to `Needs review`, or to `Failed` when:
+
+- the file has fewer than 20 letters and digits of text, such as a scanned image with no text layer. The reason is `NO_TEXT_FOUND` in `resumes/domain.py`, the use case's extension 2.a: "No text could be read from this file. It may be a scanned image. Upload a PDF with selectable text."
+- the file can't be opened, such as a damaged PDF. The reason is `PARSING_FAILED`.
+
+A failed version keeps its file, so the student can resolve it. Lines before the first heading are the contact details. The headings the splitter knows are listed in `HEADINGS` in `resumes/parsing.py`; a heading such as Certifications, Awards or Languages ends the section above it without starting one the review screen shows. The full text, including those lines, is kept on the version for matching.
+
+Confirming is the last step of Review Parsed Resume: only a `Needs review` version can be confirmed, and only a confirmed version is available to matching.
+
+### For the Matching subsystem
+
+Call `get_resume_for_matching(student, resume_id)` from `resumes/services.py`. It returns a `ResumeContent` with `id`, `version_name`, `text` (everything read from the file) and `skills` (a tuple of strings). It raises `ResumeNotFoundError` when the student has no version with that id, and `ResumeNotConfirmedError` until the student confirms it. Both are in `resumes/domain.py`.
+
+### Section accuracy
+
+`python manage.py measure_section_accuracy` parses the 10 sample resumes in `resumes/samples/` and compares each one's sections with the JSON file of the same name. It prints Markdown tables; `docs/evaluation/resume-section-accuracy.md` records the results and the method. `--samples <folder>` measures another folder of PDF and JSON pairs, such as real resumes the students agree to share. A test fails if accuracy on the samples drops below 90%.
+
+### File storage
+
+Resume files are kept by `resumes/storage.py` under a random name, never the name the student uploaded, in one of two places chosen by `RESUME_STORAGE`:
+
+- `local` (the default, and what Docker Compose uses): the folder `RESUME_FILES_DIR`. No URL serves that folder.
+- `s3`: the private bucket `RESUME_S3_BUCKET`, under the prefix `resumes/`, encrypted at rest and never overwritten. boto3 finds credentials the usual way: the ECS task role on AWS, or `AWS_PROFILE` and `AWS_REGION` locally.
+
+Either way a file is reachable only through the `resumes` app, which answers each student about their own versions only.
+
+To create the bucket, with the AWS CLI and a bucket name of your own (bucket names are global):
+
+```bash
+aws s3api create-bucket --bucket applysmart-resumes-<suffix> --region ca-central-1 \
+  --create-bucket-configuration LocationConstraint=ca-central-1
+aws s3api put-public-access-block --bucket applysmart-resumes-<suffix> \
+  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-ownership-controls --bucket applysmart-resumes-<suffix> \
+  --ownership-controls 'Rules=[{ObjectOwnership=BucketOwnerEnforced}]'
+```
+
+The backend's IAM role needs only `s3:PutObject`, `s3:GetObject` and `s3:DeleteObject` on `arn:aws:s3:::applysmart-resumes-<suffix>/resumes/*`. Then set `RESUME_STORAGE=s3` and `RESUME_S3_BUCKET=applysmart-resumes-<suffix>` in the backend's environment.
 
 To know which student a request is for, call `current_student(request)` from `accounts/services.py`. It returns a `Student` with `id`, `name` and `email`, or `None` when nobody is signed in.
 
@@ -72,6 +120,8 @@ Every app has the same five files, one per layer of ADR-0006.
 | `models.py` | Database tables as Django models | `ApplicationRecordModel` |
 
 `api.py` calls `services.py`. `services.py` calls `domain.py` and `repository.py`. `repository.py` uses `models.py` and builds objects from `domain.py`. `domain.py` imports none of the other four.
+
+An app that calls an outside service keeps that call in one extra file, so tests can pass the service a test double. `applications/comprehend.py` is the only code that calls Amazon Comprehend, and `resumes/storage.py` is the only code that stores resume files. `applications/posting_rules.py` finds the same kinds of details with patterns and is what the import uses today.
 
 ## Common changes
 
@@ -144,11 +194,18 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `POSTGRES_PASSWORD` | Yes | |
 | `DJANGO_DEBUG` | No | Off; set `1` to turn on |
 | `DJANGO_ALLOWED_HOSTS` | No | Empty; a comma-separated list |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | No | Empty; a comma-separated list of full origins such as `https://example.cloudfront.net`. Needed on AWS, where Django sees HTTP but the browser uses HTTPS |
+| `DJANGO_SECURE_COOKIES` | No | Off; set `1` to send the session and CSRF cookies over HTTPS only, as on AWS |
 | `POSTGRES_DB` | No | `applysmart` |
 | `POSTGRES_USER` | No | `applysmart` |
 | `POSTGRES_HOST` | No | `localhost` |
 | `POSTGRES_PORT` | No | `5432` |
+| `RESUME_STORAGE` | No | `local`; set `s3` to keep resume files in a private S3 bucket |
 | `RESUME_FILES_DIR` | No | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume |
+| `RESUME_S3_BUCKET` | When `RESUME_STORAGE` is `s3` | |
+| `AWS_PROFILE` | No | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container |
+
+Importing a posting does not call AWS today (see Known limitations). `ComprehendClient` would use the `applysmart` profile, so to try it in Docker sign in first with `aws login --profile applysmart`.
 
 ## Django commands
 
@@ -160,13 +217,19 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `python manage.py migrate` | Applies migrations to the database |
 | `python manage.py runserver` | Starts the development server on port 8000 |
 | `python manage.py seed_students` | Creates the sample students that do not exist yet |
+| `python manage.py measure_section_accuracy` | Measures how well parsing sorts the sample resumes into sections |
+
+`python -m applications.measure_extraction design` (or `held-out`) runs the job posting import over one folder of 15 sample postings in `applications/samples/` and prints how many fields it got right. It is plain Python and needs no database. [docs/evaluation/import-job-posting-accuracy.md](../docs/evaluation/import-job-posting-accuracy.md) explains the results.
 
 ## Known limitations
 
 - Only `accounts/`, `applications/` and `resumes/` have code. `matching/` and `recommendations/` are empty.
 - Application records can be created and listed, not changed or deleted.
 - `resumeId` and `resumeName` are stored as the frontend sends them. Nothing checks them against the student's resume versions yet.
-- Resume versions can be uploaded and listed, not renamed, made primary, replaced or deleted, and no endpoint returns a stored file.
-- Uploaded resumes are not parsed: every version stays `Processing`. Text extraction, sorting into sections and the scanned-image check from use case extension 2.a come with parsing.
-- Files are stored on local disk. Private S3 storage on AWS (ADR-0008) needs a second `FileStorage` class.
+- The ApplySmart AWS account's service control policy denies Amazon Comprehend, so importing a posting uses the patterns in `applications/posting_rules.py` instead: a `Company:` or `Location:` line, a name before "is hiring" or after "Join", the line after Job Bank's "Posted on ... by", any "City, Province", and dates. The job title is the posting's first line, and skills come from a short list in `applications/domain.py`. They were measured only on Job Bank postings; other sites' layouts may need more patterns.
+- Resume versions can be uploaded, listed and confirmed, not renamed, made primary, replaced, retried or deleted. Parsed sections can't be corrected yet.
+- Parsing runs inside the upload request, so the student never sees `Processing`. The AWS target moves it to a worker behind a queue (ADR-0008); the 2-minute limit in the use case is not enforced until then.
+- Sections are found by their headings only. A heading the splitter doesn't know leaves its lines in the section above it, and a scanned resume fails rather than being read with OCR.
+- Versions uploaded before parsing was added stay `Processing`. Upload them again to parse them.
+- S3 storage is tested against a stand-in client, not a real bucket. It has not yet run on AWS.
 - There is no registration, password reset or account page. The sample students are the only accounts.

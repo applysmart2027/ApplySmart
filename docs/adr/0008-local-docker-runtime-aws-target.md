@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed, pending team review |
+| **Status** | Accepted |
 | **Date** | 2026-11-02 |
 | **Deciders** | Anthony Vydysh (proposal, Deployment Model lead); the team to review |
 

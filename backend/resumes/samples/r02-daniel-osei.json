@@ -1,0 +1,8 @@
+{
+  "Contact": "Daniel Osei\nToronto, Ontario\ndaniel.osei@example.com · (416) 555-0188",
+  "Summary": "Third-year software student who enjoys back-end work and automated testing.",
+  "Experience": "Junior QA Developer (Co-op)\nMaple Insurance\nJan 2026 – Apr 2026\nWrote 250 Playwright tests for the claims portal.\nAdded the suite to the GitHub Actions pipeline.\nBarista\nSecond Cup\n2022 – 2025\nTrained six new staff members.",
+  "Education": "Software Development and Network Engineering\nSheridan College\n2023 – 2026",
+  "Skills": "Java, C#, Python\nPlaywright, JUnit, Selenium\nGitHub Actions, Azure DevOps",
+  "Projects": "Library Booking System\nGroup project\nFall 2025\nSpring Boot service with a MySQL database."
+}

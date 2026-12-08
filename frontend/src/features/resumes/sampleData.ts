@@ -1,38 +1,6 @@
-import { emptySections, type ParsedSections, type ResumeVersion } from './types';
+import { emptySections, type ResumeVersion } from './types';
 
-// What the parser read from Cloud Co-op. The second end date is a misread the student fixes.
-const cloudCoopSections: ParsedSections = {
-  Experience: [
-    {
-      id: 'ent-1',
-      title: 'Co-op Developer',
-      organization: 'ABC Corp',
-      startDate: 'May 2025',
-      endDate: 'Aug 2025',
-      details: 'Built internal dashboards in React and moved two services to AWS Lambda.',
-    },
-    {
-      id: 'ent-2',
-      title: 'IT Support Assistant',
-      organization: 'Sheridan College',
-      startDate: 'Sep 2025',
-      endDate: 'Jan 2025',
-      details: 'Resolved help desk tickets and set up lab machines for new terms.',
-    },
-  ],
-  Education: [
-    {
-      id: 'ent-3',
-      title: 'Computer Programming and Analysis',
-      organization: 'Sheridan College',
-      startDate: 'Sep 2024',
-      endDate: 'Present',
-      details: '',
-    },
-  ],
-  Projects: [],
-};
-
+// Test data: one version in each parse status, shaped as the backend returns them.
 export const sampleResumeVersions: ResumeVersion[] = [
   {
     id: 'res-1',
@@ -40,9 +8,11 @@ export const sampleResumeVersions: ResumeVersion[] = [
     parseStatus: 'Confirmed',
     isPrimary: true,
     uploaded: '2026-09-30',
+    fileType: 'pdf',
     parseAttempts: 1,
     failureReason: '',
-    sections: emptySections(),
+    sections: { ...emptySections(), Contact: 'Hira Ahmad', Skills: 'Python, Java' },
+    skills: ['Python', 'Java'],
   },
   {
     id: 'res-2',
@@ -50,9 +20,18 @@ export const sampleResumeVersions: ResumeVersion[] = [
     parseStatus: 'Needs review',
     isPrimary: false,
     uploaded: '2026-10-17',
+    fileType: 'pdf',
     parseAttempts: 1,
     failureReason: '',
-    sections: cloudCoopSections,
+    sections: {
+      Contact: 'Hira Ahmad\nhira@example.com | 416-555-0123',
+      Summary: '',
+      Education: 'Sheridan College\nHons. BCS (Cloud Computing), 2027',
+      Experience: 'Co-op Developer, ABC Corp\nMay 2025 – Aug 2025',
+      Skills: 'Python, React, Django, AWS, PostgreSQL',
+      Projects: '',
+    },
+    skills: ['Python', 'React', 'Django', 'AWS', 'PostgreSQL'],
   },
   {
     id: 'res-3',
@@ -60,9 +39,11 @@ export const sampleResumeVersions: ResumeVersion[] = [
     parseStatus: 'Processing',
     isPrimary: false,
     uploaded: '2026-10-18',
+    fileType: 'pdf',
     parseAttempts: 1,
     failureReason: '',
     sections: emptySections(),
+    skills: [],
   },
   {
     id: 'res-4',
@@ -70,8 +51,11 @@ export const sampleResumeVersions: ResumeVersion[] = [
     parseStatus: 'Failed',
     isPrimary: false,
     uploaded: '2026-10-12',
+    fileType: 'pdf',
     parseAttempts: 2,
-    failureReason: 'Text could not be extracted from the file.',
+    failureReason:
+      'No text could be read from this file. It may be a scanned image. Upload a PDF with selectable text.',
     sections: emptySections(),
+    skills: [],
   },
 ];

@@ -1,24 +1,14 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { renderAt } from './test-utils';
+import { sampleResumeVersions } from './sampleData';
+import { fakeResumesBackend, renderAt } from './test-utils';
 
+// Scenarios from the Review Parsed Resume test plan: review a parsed resume, resume still
+// processing, another student's resume, unreadable file.
 const reviewPath = '/resumes/res-2/review';
 
-function click(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
-}
-
 function section(name: string) {
-  return within(screen.getByRole('region', { name }));
-}
-
-function openEditor(name: string) {
-  click(`Edit ${name}`);
-  return within(screen.getByRole('dialog', { name: `Edit section: ${name}` }));
-}
-
-function entry(dialog: ReturnType<typeof openEditor>, number: number) {
-  return within(dialog.getByRole('region', { name: `Entry ${number}` }));
+  return within(screen.getByRole('region', { name: new RegExp(`^(⚠ )?${name}$`) }));
 }
 
 test('the Review link on the list opens this page for that version', () => {
@@ -32,152 +22,134 @@ test('the Review link on the list opens this page for that version', () => {
   ).toBeInTheDocument();
 });
 
-test('each section lists what was parsed and flags entries that need fixing', () => {
+test('each section shows the text read from the file, in the wireframe order', () => {
   renderAt(reviewPath);
 
-  const experience = section('Experience');
-  expect(experience.getByText('Co-op Developer · ABC Corp')).toBeInTheDocument();
-  expect(experience.getByText('May 2025 – Aug 2025')).toBeInTheDocument();
-  expect(experience.getByText('1 entry needs fixing.')).toBeInTheDocument();
-  expect(section('Education').queryByText(/needs fixing/)).not.toBeInTheDocument();
+  const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  expect(headings).toEqual([
+    'Original file',
+    'Contact',
+    '⚠ Summary',
+    'Education',
+    'Experience',
+    'Skills',
+    '⚠ Projects',
+  ]);
+  expect(section('Contact').getByText(/hira@example.com/)).toBeInTheDocument();
+  expect(section('Education').getByText(/Hons. BCS \(Cloud Computing\), 2027/)).toBeInTheDocument();
+  expect(section('Experience').getByText(/Co-op Developer, ABC Corp/)).toBeInTheDocument();
+});
+
+test('the skills are listed one by one', () => {
+  renderAt(reviewPath);
+
+  const skills = within(section('Skills').getByRole('list', { name: 'Skills found' }));
+  expect(skills.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'Python',
+    'React',
+    'Django',
+    'AWS',
+    'PostgreSQL',
+  ]);
+});
+
+test('a section parsing did not find is flagged as empty', () => {
+  renderAt(reviewPath);
+
   expect(section('Projects').getByText('Nothing was found for this section.')).toBeInTheDocument();
+  expect(section('Skills').queryByText('Nothing was found for this section.')).toBeNull();
 });
 
-test('the editor shows each entry with its fields filled in', () => {
+test('the original file is shown beside the sections', () => {
   renderAt(reviewPath);
 
-  const dialog = openEditor('Experience');
-  const first = entry(dialog, 1);
-
-  expect(first.getByRole('textbox', { name: 'Job title' })).toHaveValue('Co-op Developer');
-  expect(first.getByRole('textbox', { name: 'Organization' })).toHaveValue('ABC Corp');
-  expect(first.getByRole('textbox', { name: 'Start date' })).toHaveValue('May 2025');
-  expect(first.getByRole('textbox', { name: 'End date' })).toHaveValue('Aug 2025');
-  expect(first.getByRole('textbox', { name: 'Job title' })).toBeRequired();
-  expect(entry(dialog, 2).getByRole('textbox', { name: 'Job title' })).toHaveValue(
-    'IT Support Assistant',
+  expect(screen.getByTitle('Original file of Cloud Co-op')).toHaveAttribute(
+    'src',
+    '/api/resumes/res-2/file/',
   );
 });
 
-test('saving with an end date before the start date shows the error on that field', () => {
-  renderAt(reviewPath);
-  const dialog = openEditor('Experience');
+test('a DOCX original is offered as a download instead', () => {
+  const resumes = sampleResumeVersions.map((r) =>
+    r.id === 'res-2' ? { ...r, fileType: 'docx' } : r,
+  );
+  renderAt(reviewPath, resumes);
 
-  click('Save');
-
-  const endDate = entry(dialog, 2).getByRole('textbox', { name: 'End date' });
-  expect(endDate).toHaveAttribute('aria-invalid', 'true');
-  expect(endDate).toHaveAccessibleDescription('End date is before start date.');
-  expect(endDate).toHaveFocus();
-  expect(screen.getByRole('dialog')).toBeInTheDocument();
-});
-
-test('fixing the date clears the error, and Save updates the page', () => {
-  renderAt(reviewPath);
-  const dialog = openEditor('Experience');
-  click('Save');
-
-  const endDate = entry(dialog, 2).getByRole('textbox', { name: 'End date' });
-  fireEvent.change(endDate, { target: { value: 'Jan 2026' } });
-  expect(endDate).toHaveAttribute('aria-invalid', 'false');
-  click('Save');
-
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(section('Experience').getByText('Sep 2025 – Jan 2026')).toBeInTheDocument();
-  expect(section('Experience').queryByText(/needs fixing/)).not.toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('Experience saved.');
-});
-
-test('Add entry adds a blank entry whose required fields must be filled', () => {
-  renderAt(reviewPath);
-  const dialog = openEditor('Experience');
-
-  click('Add entry');
-  const third = entry(dialog, 3);
-  expect(third.getByRole('textbox', { name: 'Job title' })).toHaveFocus();
-  click('Save');
-
-  expect(third.getByText('Enter a job title.')).toBeInTheDocument();
-  expect(third.getByText('Enter an organization.')).toBeInTheDocument();
-});
-
-test('Remove drops an entry once saved, and Cancel discards changes', () => {
-  renderAt(reviewPath);
-
-  let dialog = openEditor('Experience');
-  click('Remove entry 2');
-  expect(dialog.queryByRole('region', { name: 'Entry 2' })).not.toBeInTheDocument();
-  click('Cancel');
-  expect(section('Experience').getByText(/IT Support Assistant/)).toBeInTheDocument();
-
-  dialog = openEditor('Experience');
-  click('Remove entry 2');
-  click('Save');
-  expect(section('Experience').queryByText(/IT Support Assistant/)).not.toBeInTheDocument();
-});
-
-test('Move to section moves the entry to the chosen section when saved', () => {
-  renderAt(reviewPath);
-  const dialog = openEditor('Experience');
-
-  fireEvent.click(entry(dialog, 1).getByRole('button', { name: /Move to section, entry 1/ }));
-  click('Projects');
-  expect(entry(dialog, 1).getByText('Moves to Projects when you save')).toBeInTheDocument();
-  fireEvent.change(entry(dialog, 2).getByRole('textbox', { name: 'End date' }), {
-    target: { value: 'Jan 2026' },
-  });
-  click('Save');
-
-  expect(section('Projects').getByText('Co-op Developer · ABC Corp')).toBeInTheDocument();
-  expect(section('Experience').queryByText(/Co-op Developer/)).not.toBeInTheDocument();
-});
-
-test('a move can be taken back before saving', () => {
-  renderAt(reviewPath);
-  const dialog = openEditor('Experience');
-
-  fireEvent.click(entry(dialog, 1).getByRole('button', { name: /Move to section, entry 1/ }));
-  click('Education');
-  fireEvent.click(entry(dialog, 1).getByRole('button', { name: /Move to section, entry 1/ }));
-  click('Keep in Experience');
-
-  expect(entry(dialog, 1).queryByText(/Moves to/)).not.toBeInTheDocument();
-});
-
-test('confirming is blocked while an entry needs fixing', () => {
-  renderAt(reviewPath);
-
-  click('Confirm resume');
-
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'Fix the entries marked below before confirming this resume.',
+  expect(screen.getByRole('link', { name: 'Download the original file' })).toHaveAttribute(
+    'href',
+    '/api/resumes/res-2/file/',
   );
 });
 
-test('confirming a fixed resume marks it Confirmed and returns to the list', () => {
-  const router = renderAt(reviewPath);
-  const dialog = openEditor('Experience');
-  fireEvent.change(entry(dialog, 2).getByRole('textbox', { name: 'End date' }), {
-    target: { value: 'Present' },
-  });
-  click('Save');
+test('confirming saves the version as Confirmed and returns to the list', async () => {
+  const backend = fakeResumesBackend(sampleResumeVersions);
+  const router = renderAt(reviewPath, sampleResumeVersions, backend);
 
-  click('Confirm resume');
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm resume' }));
 
+  const row = within(await screen.findByRole('row', { name: /Cloud Co-op/ }));
   expect(router.state.location.pathname).toBe('/resumes');
-  const row = within(screen.getByRole('row', { name: /Cloud Co-op/ }));
   expect(row.getByText('Confirmed')).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('Cloud Co-op is confirmed.');
+  const [url, init] = backend.mock.calls[0];
+  expect(url).toBe('/api/resumes/res-2/confirm/');
+  expect(init?.method).toBe('POST');
 });
 
-test('a version that is not waiting for review has nothing to review', () => {
+test('when confirming fails the page stays and says so', async () => {
+  const failing = fakeResumesBackend([]); // the backend does not know this version
+  const router = renderAt(reviewPath, sampleResumeVersions, failing);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm resume' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'This resume could not be confirmed. Check your connection, then try again.',
+  );
+  expect(router.state.location.pathname).toBe(reviewPath);
+  expect(screen.getByRole('button', { name: 'Confirm resume' })).toBeEnabled();
+});
+
+test('Save draft & exit leaves the version waiting for review', () => {
+  const router = renderAt(reviewPath);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft & exit' }));
+
+  expect(router.state.location.pathname).toBe('/resumes');
+  expect(
+    within(screen.getByRole('row', { name: /Cloud Co-op/ })).getByText('Needs review'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('Cloud Co-op still needs review.');
+});
+
+test('a resume still processing says so instead of showing sections', () => {
+  renderAt('/resumes/res-3/review');
+
+  expect(screen.getByRole('heading', { level: 1, name: 'Still processing' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Confirm resume' })).not.toBeInTheDocument();
+});
+
+test('a file with no readable text shows the reason and how to resolve it', () => {
+  renderAt('/resumes/res-4/review');
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'No text could be read from this file. It may be a scanned image. Upload a PDF with selectable text.',
+  );
+  expect(screen.getByRole('link', { name: 'Resolve this upload' })).toHaveAttribute(
+    'href',
+    '/resumes/res-4/resolve',
+  );
+  expect(screen.queryByRole('button', { name: 'Confirm resume' })).not.toBeInTheDocument();
+});
+
+test('a confirmed version has nothing left to review', () => {
   renderAt('/resumes/res-1/review');
 
   expect(screen.getByRole('heading', { level: 1, name: 'Nothing to review' })).toBeInTheDocument();
 });
 
-test('an unknown version shows not found', () => {
-  renderAt('/resumes/no-such-resume/review');
+test('another student’s version, or one that does not exist, shows not found', () => {
+  // The list holds only the signed-in student's versions, so another student's id is unknown.
+  renderAt('/resumes/42/review');
 
   expect(screen.getByRole('heading', { level: 1, name: 'Resume not found' })).toBeInTheDocument();
 });

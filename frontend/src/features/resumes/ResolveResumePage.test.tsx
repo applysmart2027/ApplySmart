@@ -31,7 +31,7 @@ test('the page explains why parsing failed and how many attempts are left', () =
   expect(screen.getByText('Failed')).toBeInTheDocument();
   expect(screen.getByText('We couldn’t read this resume.')).toBeInTheDocument();
   expect(
-    screen.getByText(/Reason: Text could not be extracted from the file\. Attempt 2 of 3\./),
+    screen.getByText(/Reason: No text could be read from this file\. .* Attempt 2 of 3\./),
   ).toBeInTheDocument();
   for (const option of [
     'Retry parsing',

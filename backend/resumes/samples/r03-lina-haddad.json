@@ -1,0 +1,8 @@
+{
+  "Contact": "Lina Haddad\nlina.haddad@example.com\n647-555-0102\nBrampton, ON",
+  "Summary": "Data analytics co-op placement for summer 2027 where I can apply SQL and Python.",
+  "Education": "Bachelor of Applied Information Sciences (Data Analytics)\nSheridan College\nExpected 2028\nRelevant courses: Statistics, Database Design, Machine Learning",
+  "Experience": "Research Assistant\nSheridan Centre for Applied AI\nSep 2025 – Present\nCleaned survey data for 1,200 respondents with pandas.\nBuilt Power BI reports for weekly team meetings.",
+  "Skills": "Python (pandas, NumPy), SQL, R, Power BI, Tableau, Excel",
+  "Projects": "Transit Delay Predictor\nPersonal project\n2026\nTrained a gradient boosting model on open TTC delay data."
+}

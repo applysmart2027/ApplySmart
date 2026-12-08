@@ -1,0 +1,168 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50608619 (retrieved 2026-12-05)
+Computer programmer
+Posted on October 29, 2026 by
+Maison Russet inc
+Job details
+Location
+142, route 202Huntingdon, QC
+J0S 1H0
+Work location
+On site
+Salary
+31.88 to 43.04 hourly (To be negotiated) / 40 hours per week
+Terms of employment
+Permanent employment
+Full time
+Day
+Starts as soon as possible
+Benefits: Health benefits, Financial benefits, Other benefits
+vacancies
+1 vacancy
+Source
+Job Bank #3707501
+Overview
+Languages
+Bilingual
+Education
+College, CEGEP or other non-university certificate or diploma from a program of 1 year to 2 years
+Experience
+2 years to less than 3 years
+On site
+Work must be completed at the physical location. There is no option to work remotely.
+Responsibilities
+Tasks
+Write, modify, integrate and test software code
+Maintain existing computer programs by making modifications as required
+Communicate technical problems, processes and solutions
+Prepare reports, manuals and other documentation on the status, operation and maintenance of software
+Assist in the collection and documentation of user's requirements
+Assist in the development of logical and physical specifications
+JavaScript Object Notation (JSON)
+Robotic process automation
+Experience and specialization
+Computer and technology knowledge
+Development and operations (DevOps)
+Eclipse
+Excel Visual Basic for Applications (VBA)
+Informatica
+Jira
+Machine Learning
+Microsoft Visual Studio
+Model-View-Controller (MVC)
+Spring Framework
+Sublime Text
+Tool Command Language (TCL)
+ASP
+Adobe Photoshop
+C++
+Intranet
+Internet
+XML Technology (XSL,XSD,DTD)
+Servers
+Java
+JavaScript
+CSS
+Security software
+PHP
+Visual Basic
+VB Script
+SQL
+Programming software
+HTML editing software
+Visual C++ / MFC
+Web service design
+.NET
+ASP.NET
+Ajax
+C#
+JQuery
+Software development
+Data analysis software
+MS Office
+MS Windows
+API
+SharePoint
+TCP/IP
+Amazon Web Services (AWS)
+Adobe ActionScript
+Angular.js
+Git
+Groovy
+HTML
+MySQL
+Python
+React Native
+React.js
+XML
+XSL
+Apache Flex
+Bootstrap
+Firmware development
+IntelliJ IDEA
+MS Visual Studio Code (VS Code)
+Postman
+TypeScript
+Ubuntu
+Vue.js
+MS Excel
+MS SQL Server
+WordPress
+Area of work experience
+Embedded systems
+Design
+Quality assurance or control
+Specialization or experience
+Specialized environmental skills and knowledge
+Area of specialization
+Scrum
+Development of computer applications
+Electronic
+Business process management
+Additional information
+Security and safety
+Criminal record check
+Work conditions and physical capabilities
+Fast-paced environment
+Work under pressure
+Tight deadlines
+Repetitive tasks
+Manual dexterity
+Attention to detail
+Sound discrimination
+Sitting
+Combination of sitting, standing, walking
+Standing for extended periods
+Personal suitability
+Accurate
+Efficient interpersonal skills
+Excellent written communication
+Initiative
+Judgement
+Organized
+Team player
+Creativity
+Integrity
+Accountability
+Dependability
+Resourcefulness
+Benefits
+Health benefits
+Dental plan
+Health care plan
+Financial benefits
+Group insurance benefits
+Life insurance
+Registered Retirement Savings Plan (RRSP)
+Other benefits
+Deferred Profit Sharing Plan (DPSP)
+Free parking available
+Travel insurance
+Wellness program
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-10

@@ -1,2 +1,4 @@
 .venv/
 __pycache__/
+# Local uploads stay on this machine and never go into an image pushed to ECR.
+resume_files/

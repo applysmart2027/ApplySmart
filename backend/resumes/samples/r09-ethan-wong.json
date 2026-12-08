@@ -1,0 +1,8 @@
+{
+  "Contact": "Ethan Wong\nMarkham, ON | ethan.wong@example.com | 647-555-0110",
+  "Summary": "Two years of full-stack experience with Node.js and PostgreSQL.\nComfortable leading small student teams.",
+  "Experience": "Full-stack Developer Co-op\nWealthsimple\nMay 2026 – Dec 2026\nBuilt Node.js services for account statements.\nWrote PostgreSQL migrations reviewed by senior engineers.\nWeb Developer (Part-time)\nSheridan Student Union\n2024 – 2025\nMaintained the events site in WordPress.",
+  "Education": "Honours Bachelor of Computer Science\nSheridan College\n2023 – 2027",
+  "Projects": "Group Expense Splitter\nHackathon winner\n2025\nNext.js and Supabase app built in 36 hours.",
+  "Skills": "JavaScript, TypeScript, Node.js, Next.js\nPostgreSQL, Redis, Docker, .NET"
+}

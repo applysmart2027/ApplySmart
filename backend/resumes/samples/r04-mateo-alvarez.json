@@ -1,0 +1,8 @@
+{
+  "Contact": "Mateo Alvarez\nCloud and DevOps Student\nmateo.alvarez@example.com\n289-555-0177\nOakville, ON\nlinkedin.com/in/mateoalvarez",
+  "Skills": "AWS\nTerraform\nKubernetes\nDocker\nLinux\nBash\nPython",
+  "Education": "Cloud Computing Graduate Certificate\nSheridan College\n2025 – 2026",
+  "Summary": "Cloud student with a networking background who automates infrastructure.",
+  "Experience": "Cloud Operations Intern\nLakeshore Health\nMay 2026 – Aug 2026\nWrote Terraform modules for 14 AWS accounts.\nSet up CloudWatch alarms that cut missed outages to zero.\nNetwork Technician\nRogers\n2021 – 2024\nInstalled and tested business fibre connections.",
+  "Projects": "Self-hosted Kubernetes Lab\nPersonal\n2025\nThree-node k3s cluster with Argo CD and Prometheus."
+}

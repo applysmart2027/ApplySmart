@@ -1,0 +1,53 @@
+# Source: https://www.jobbank.gc.ca/jobsearch/jobposting/50856238 (retrieved 2026-12-05)
+Web programmer
+With some duties as a programmer analyst
+Posted on December 03, 2026 by
+TCM Conseils
+Job details
+Location
+Remote based in Québec, QC
+Work location
+Remote
+Salary
+35.00 to 45.00 hourly (To be negotiated) / 35 hours per week
+Terms of employment
+Term or contract
+Full time
+Day
+Starts as soon as possible
+vacancies
+1 vacancy
+Source
+Job Bank #3734247
+Overview
+Languages
+French
+Education
+Bachelor's degree
+Experience
+5 years or more
+Remote
+Work must be done remotely. There’s no office space provided.
+Responsibilities
+Tasks
+Develop website architecture
+Maintain existing computer programs by making modifications as required
+Maintain dock area and marina facilities
+Document work completed
+Experience and specialization
+Computer and technology knowledge
+HTML
+JavaScript
+CSS
+PHP
+Amazon Web Services (AWS)
+Angular.js
+React.js
+Who can apply for this job?
+You can apply if you are:
+a Canadian citizen
+a permanent resident of Canada
+a temporary resident of Canada with a valid work permit
+Do not apply if you are not authorized to work in Canada. The employer will not respond to your application.
+Advertised until
+2026-12-17
