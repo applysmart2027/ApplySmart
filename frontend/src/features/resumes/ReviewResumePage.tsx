@@ -1,60 +1,69 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../shared/ui/PageHeader';
-import { EditSectionDialog } from './EditSectionDialog';
+import { confirmResume, resumeFileUrl } from './api';
 import { ParseStatusBadge } from './ParseStatusBadge';
 import type { ResumesPageState } from './ResumesPage';
 import { ResumeUnavailable } from './ResumeUnavailable';
-import { countEntriesWithErrors } from './sectionValidation';
 import { useResume, useResumes } from './store';
-import {
-  SECTION_NAMES,
-  type ParsedSections,
-  type ResumeVersion,
-  type SectionEntry,
-  type SectionName,
-} from './types';
+import { SECTION_TYPES, type ResumeVersion, type SectionType } from './types';
 import './resumes.css';
-
-function dateRange({ startDate, endDate }: SectionEntry) {
-  return [startDate, endDate].filter(Boolean).join(' – ');
-}
 
 export function ReviewResumePage() {
   const { id } = useParams();
   const resume = useResume(id);
 
   if (!resume) return <ResumeUnavailable reason="not-found" />;
+  if (resume.parseStatus === 'Processing') return <ResumeUnavailable reason="processing" />;
+  if (resume.parseStatus === 'Failed') return <ParsingFailed resume={resume} />;
   if (resume.parseStatus !== 'Needs review') return <ResumeUnavailable reason="not-reviewable" />;
   return <ReviewParsedResume resume={resume} />;
+}
+
+// Use case extension: the file could not be read, for example a scanned image with no text.
+function ParsingFailed({ resume }: { resume: ResumeVersion }) {
+  return (
+    <>
+      <Link to="/resumes" className="text-link resume-back">
+        Back to My Resumes
+      </Link>
+      <PageHeader
+        title={`Review parsed resume – ${resume.versionName}`}
+        status={<ParseStatusBadge status={resume.parseStatus} />}
+      />
+      <div className="notice-error resolve-notice" role="alert">
+        <p className="resolve-notice-title">
+          <span aria-hidden="true">⚠ </span>There is nothing to review.
+        </p>
+        <p>{resume.failureReason || 'Parsing could not finish.'}</p>
+      </div>
+      <Link to={`/resumes/${resume.id}/resolve`} className="button button-primary">
+        Resolve this upload
+      </Link>
+    </>
+  );
 }
 
 function ReviewParsedResume({ resume }: { resume: ResumeVersion }) {
   const { dispatch } = useResumes();
   const navigate = useNavigate();
-  const [editing, setEditing] = useState<SectionName | null>(null);
-  const [announcement, setAnnouncement] = useState('');
-  const [blocked, setBlocked] = useState(false);
-  const problems = SECTION_NAMES.reduce(
-    (sum, s) => sum + countEntriesWithErrors(resume.sections[s], s),
-    0,
-  );
+  const [confirming, setConfirming] = useState(false);
+  const [confirmFailed, setConfirmFailed] = useState(false);
 
-  function save(section: SectionName, sections: ParsedSections) {
-    dispatch({ type: 'updated', resume: { ...resume, sections } });
-    setAnnouncement(`${section} saved.`);
-    setBlocked(false);
+  function backToList(announcement: string) {
+    navigate('/resumes', { state: { announcement } satisfies ResumesPageState });
   }
 
-  function confirm() {
-    if (problems > 0) {
-      setBlocked(true);
-      return;
+  async function confirm() {
+    setConfirming(true);
+    setConfirmFailed(false);
+    try {
+      dispatch({ type: 'updated', resume: await confirmResume(resume.id) });
+      backToList(`${resume.versionName} is confirmed.`);
+    } catch {
+      setConfirmFailed(true);
+      setConfirming(false);
     }
-    dispatch({ type: 'updated', resume: { ...resume, parseStatus: 'Confirmed' } });
-    navigate('/resumes', {
-      state: { announcement: `${resume.versionName} is confirmed.` } satisfies ResumesPageState,
-    });
   }
 
   return (
@@ -65,82 +74,86 @@ function ReviewParsedResume({ resume }: { resume: ResumeVersion }) {
       <PageHeader
         title={`Review parsed resume – ${resume.versionName}`}
         status={<ParseStatusBadge status={resume.parseStatus} />}
-        subtitle="Check what was read from your file and fix anything that is wrong, then confirm."
+        subtitle="Check what was read from your file against the original, then confirm."
       />
 
-      <p role="status" className="visually-hidden">
-        {announcement}
-      </p>
+      <div className="review-layout">
+        <section className="panel review-original" aria-labelledby="review-original">
+          <h2 id="review-original">Original file</h2>
+          {resume.fileType === 'pdf' ? (
+            <iframe
+              className="review-original-frame"
+              title={`Original file of ${resume.versionName}`}
+              src={resumeFileUrl(resume.id)}
+            />
+          ) : (
+            <p className="upload-muted">
+              This file can’t be shown here.{' '}
+              <a href={resumeFileUrl(resume.id)} className="text-link">
+                Download the original file
+              </a>
+            </p>
+          )}
+        </section>
 
-      {blocked && problems > 0 && (
+        <div className="review-sections">
+          {SECTION_TYPES.map((section) => (
+            <ParsedSectionCard key={section} section={section} resume={resume} />
+          ))}
+        </div>
+      </div>
+
+      {confirmFailed && (
         <p className="notice-error review-blocked" role="alert">
-          Fix the entries marked below before confirming this resume.
+          This resume could not be confirmed. Check your connection, then try again.
         </p>
       )}
 
-      <div className="review-sections">
-        {SECTION_NAMES.map((section) => {
-          const entries = resume.sections[section];
-          const bad = countEntriesWithErrors(entries, section);
-          return (
-            <section
-              key={section}
-              className="panel review-section"
-              aria-labelledby={`review-${section}`}
-            >
-              <div className="review-section-header">
-                <h2 id={`review-${section}`}>{section}</h2>
-                <button
-                  type="button"
-                  className="button"
-                  aria-label={`Edit ${section}`}
-                  onClick={() => setEditing(section)}
-                >
-                  Edit
-                </button>
-              </div>
-              {bad > 0 && (
-                <p className="review-problem">
-                  <span aria-hidden="true">⚠ </span>
-                  {bad === 1 ? '1 entry needs fixing.' : `${bad} entries need fixing.`}
-                </p>
-              )}
-              {entries.length === 0 ? (
-                <p className="upload-muted">Nothing was found for this section.</p>
-              ) : (
-                <ul className="review-entries">
-                  {entries.map((entry) => (
-                    <li key={entry.id}>
-                      <p className="review-entry-title">
-                        {entry.title || 'Untitled'}
-                        {entry.organization && ` · ${entry.organization}`}
-                      </p>
-                      {dateRange(entry) && <p className="upload-muted">{dateRange(entry)}</p>}
-                      {entry.details && <p>{entry.details}</p>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
-
       <div className="review-actions">
         <p className="upload-muted">Confirming marks this version ready for matching.</p>
-        <button type="button" className="button button-primary" onClick={confirm}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => backToList(`${resume.versionName} still needs review.`)}
+        >
+          Save draft &amp; exit
+        </button>
+        <button
+          type="button"
+          className="button button-primary"
+          disabled={confirming}
+          onClick={confirm}
+        >
           Confirm resume
         </button>
       </div>
-
-      {editing && (
-        <EditSectionDialog
-          section={editing}
-          sections={resume.sections}
-          onSave={(sections) => save(editing, sections)}
-          onClose={() => setEditing(null)}
-        />
-      )}
     </>
+  );
+}
+
+function ParsedSectionCard({ section, resume }: { section: SectionType; resume: ResumeVersion }) {
+  const text = resume.sections[section];
+  const headingId = `review-${section}`;
+  return (
+    <section
+      className={`panel review-section${text ? '' : ' review-section-empty'}`}
+      aria-labelledby={headingId}
+    >
+      <h2 id={headingId}>
+        {!text && <span aria-hidden="true">⚠ </span>}
+        {section}
+      </h2>
+      {!text ? (
+        <p className="upload-muted">Nothing was found for this section.</p>
+      ) : section === 'Skills' && resume.skills.length > 0 ? (
+        <ul className="review-skills" aria-label="Skills found">
+          {resume.skills.map((skill) => (
+            <li key={skill}>{skill}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="review-section-text">{text}</p>
+      )}
+    </section>
   );
 }

@@ -13,3 +13,14 @@ class ResumeVersionModel(models.Model):
     size_bytes = models.PositiveIntegerField()
     storage_key = models.TextField(unique=True)
     uploaded_at = models.DateTimeField()
+    text = models.TextField(default='')
+    failure_reason = models.TextField(default='')
+
+
+class ParsedSectionModel(models.Model):
+    resume_version = models.ForeignKey(
+        ResumeVersionModel, on_delete=models.CASCADE, related_name='sections'
+    )
+    section_type = models.TextField()
+    text = models.TextField()
+    edited_by_student = models.BooleanField(default=False)

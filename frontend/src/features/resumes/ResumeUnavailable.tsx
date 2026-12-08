@@ -14,6 +14,10 @@ const messages = {
     title: 'Nothing to review',
     text: 'This resume version is not waiting for review.',
   },
+  processing: {
+    title: 'Still processing',
+    text: 'This resume is still being read. Its sections will be ready to review shortly.',
+  },
 };
 
 export function ResumeUnavailable({ reason }: { reason: keyof typeof messages }) {

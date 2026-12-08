@@ -30,6 +30,8 @@ export async function listResumes(): Promise<ResumeVersion[]> {
   return versions.map(toVersion);
 }
 
+// The backend parses the file before it answers, so the version comes back as Needs review, or as
+// Failed with the reason when no text could be read.
 export async function uploadResume(file: File, versionName: string): Promise<ResumeVersion> {
   const body = new FormData();
   body.append('file', file);
@@ -46,4 +48,18 @@ export async function uploadResume(file: File, versionName: string): Promise<Res
     throw new UploadRefusedError('file', refusal.file ?? refusal.detail ?? '');
   }
   return toVersion(await readJson(response));
+}
+
+// Marks a version that needs review as Confirmed, which makes it available to matching.
+export async function confirmResume(id: string): Promise<ResumeVersion> {
+  const response = await fetch(`${RESUMES_URL}${id}/confirm/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': csrfToken() },
+  });
+  return toVersion(await readJson(response));
+}
+
+// The uploaded file, served only to the student who owns it.
+export function resumeFileUrl(id: string) {
+  return `${RESUMES_URL}${id}/file/`;
 }
