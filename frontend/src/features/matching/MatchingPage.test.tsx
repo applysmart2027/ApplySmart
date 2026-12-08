@@ -45,10 +45,19 @@ const confirmedResume = {
   parseStatus: 'Confirmed',
   isPrimary: true,
   uploaded: '2026-11-01',
+  fileType: 'pdf',
   parseAttempts: 1,
   failureReason: '',
-  sections: { Experience: [], Education: [], Projects: [] },
-} as const;
+  sections: {
+    Contact: '',
+    Summary: '',
+    Education: '',
+    Experience: '',
+    Skills: 'Python',
+    Projects: '',
+  },
+  skills: ['Python'],
+} satisfies Awaited<ReturnType<typeof listResumes>>[number];
 
 function apiResult(changes: Partial<ComparisonApiResult> = {}): ComparisonApiResult {
   return {
@@ -66,13 +75,9 @@ function apiResult(changes: Partial<ComparisonApiResult> = {}): ComparisonApiRes
 
 beforeEach(() => {
   vi.resetAllMocks();
-  const resume = {
-    ...confirmedResume,
-    sections: { Experience: [], Education: [], Projects: [] },
-  };
   vi.mocked(listResumes).mockResolvedValue([
-    resume,
-    { ...resume, id: '16', versionName: 'Still parsing', parseStatus: 'Processing' },
+    confirmedResume,
+    { ...confirmedResume, id: '16', versionName: 'Still parsing', parseStatus: 'Processing' },
   ]);
   const posting = { ...savedPosting, skills: [] };
   vi.mocked(listApplications).mockResolvedValue([

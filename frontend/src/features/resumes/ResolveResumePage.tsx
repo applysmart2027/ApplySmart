@@ -81,6 +81,7 @@ function ResolveFailedResume({ resume }: { resume: ResumeVersion }) {
         parseAttempts: 1,
         failureReason: '',
         sections: emptySections(),
+        skills: [],
       },
     });
     backToList(`${versionName} was replaced. Parsing has started.`);

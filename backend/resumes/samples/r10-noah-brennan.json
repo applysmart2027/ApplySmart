@@ -1,0 +1,8 @@
+{
+  "Contact": "Noah Brennan\nnoah.brennan@example.com\nGuelph, ON",
+  "Summary": "Game programming student who likes graphics and tools.",
+  "Experience": "Tools Programmer Intern\nUbisoft Toronto\nMay 2026 – Aug 2026\nWrote Python tools that cut level export time from 20 to 4 minutes.",
+  "Education": "Bachelor of Game Design\nSheridan College\n2023 – 2027",
+  "Projects": "Voxel Terrain Engine\nPersonal\n2025\nC++ and OpenGL renderer with chunked level of detail.",
+  "Skills": "C++, C#, Python, Unity, Unreal Engine, OpenGL, Blender"
+}

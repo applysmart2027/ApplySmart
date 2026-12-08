@@ -1,0 +1,8 @@
+{
+  "Contact": "Grace Kim\ngrace.kim@example.com · 416-555-0123 · Toronto",
+  "Summary": "Front-end developer focused on accessible interfaces.",
+  "Experience": "Front-end Developer Co-op\nShopify\nSep 2025 – Dec 2025\nFixed 60 accessibility issues found in a WCAG 2.2 audit.\nBuilt Polaris components used by three merchant teams.",
+  "Projects": "Recipe Planner\nPersonal project\n2025\nReact and TypeScript app with offline support.",
+  "Education": "Bachelor of Interaction Design\nSheridan College\n2022 – 2026",
+  "Skills": "HTML, CSS, JavaScript, TypeScript, React, Figma, axe"
+}

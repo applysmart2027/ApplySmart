@@ -29,7 +29,7 @@ function upload() {
   fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
 }
 
-test('uploading a file with a version name sends it to the backend and lists it as Processing', async () => {
+test('uploading a file with a version name sends it to the backend and lists it for review', async () => {
   const backend = fakeResumesBackend(sampleResumeVersions);
   const dialog = openUpload(backend);
   const file = makeFile('Hira_Ahmad_Resume.pdf');
@@ -41,11 +41,12 @@ test('uploading a file with a version name sends it to the backend and lists it 
 
   const row = within(await screen.findByRole('row', { name: /Backend Co-op/ }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(row.getByText('Processing')).toBeInTheDocument();
+  expect(row.getByText('Needs review')).toBeInTheDocument();
+  expect(row.getByRole('link', { name: 'Review Backend Co-op' })).toBeInTheDocument();
   expect(row.getByText(formatUploaded(todayIso()))).toBeInTheDocument();
   expect(screen.getByText('5 of 10 resume versions used')).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent(
-    'Backend Co-op was uploaded. Parsing has started.',
+    'Backend Co-op was uploaded and is ready to review.',
   );
   const [url, init] = backend.mock.calls[0];
   expect(url).toBe('/api/resumes/');
@@ -53,6 +54,27 @@ test('uploading a file with a version name sends it to the backend and lists it 
   const sent = init?.body as FormData;
   expect(sent.get('file')).toBe(file);
   expect(sent.get('versionName')).toBe('Backend Co-op');
+});
+
+test('a file with no readable text is listed as Failed with the reason', async () => {
+  const reason =
+    'No text could be read from this file. It may be a scanned image. Upload a PDF with selectable text.';
+  const backend = fakeResumesBackend(sampleResumeVersions, undefined, {
+    parseStatus: 'Failed',
+    failureReason: reason,
+  });
+  const dialog = openUpload(backend);
+
+  choose(makeFile('Scanned.pdf'));
+  fireEvent.change(dialog.getByLabelText('Version name'), { target: { value: 'Scanned' } });
+  upload();
+
+  const row = within(await screen.findByRole('row', { name: /Scanned/ }));
+  expect(row.getByText('Failed')).toBeInTheDocument();
+  expect(row.getByRole('link', { name: 'Resolve Scanned' })).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent(
+    `Scanned was uploaded but could not be read. ${reason}`,
+  );
 });
 
 test('a blank version name uses the file name and today’s date', async () => {
