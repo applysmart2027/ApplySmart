@@ -9,6 +9,7 @@ from matching.api import (
     RetryComparisonView,
 )
 from resumes.api import ResumeVersionsView
+from recommendations.api import RecommendationPreferencesView
 
 
 # Reports only that the process is up, so a database outage does not make the
@@ -22,7 +23,10 @@ urlpatterns = [
     path('api/session/', SessionView.as_view()),
     path('api/applications/', ApplicationRecordsView.as_view()),
     path('api/resumes/', ResumeVersionsView.as_view()),
-
+    path(
+        'api/recommendations/preferences/',
+        RecommendationPreferencesView.as_view(),
+    ),
     path(
         'api/matching/comparisons/',
         ComparisonsView.as_view(),
