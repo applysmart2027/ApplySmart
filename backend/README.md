@@ -29,6 +29,9 @@ Work only in your own app. To use another app's data, call a function in its `se
 | `POST /api/applications/import-posting/` with `{"postingText"}` | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when the extraction service can't be reached. Each error is `{"detail": message}` |
 | `GET /api/resumes/` | 200 and the signed-in student's resume versions, oldest first |
 | `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, marked `Processing`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions |
+| `POST /api/matching/comparisons/` with `{"resumeId", "jobPostingId"}` | 202 and the queued comparison. 400 with selection errors keyed by field name |
+| `GET /api/matching/comparisons/<id>/` | 200 and the owner's status, evidence, gaps, and numeric `fitScore` when available. 404 when the result is unavailable to the student |
+| `POST /api/matching/comparisons/<id>/retry/` | 202 and a new comparison for an owned failed attempt, or the existing comparison for any other status. 400 when the original selections are unavailable. 404 when the attempt is unavailable to the student |
 
 Every endpoint needs a signed-in student unless its view sets `permission_classes = [AllowAny]`; `REST_FRAMEWORK` in `settings.py` makes that the default. A browser request that changes data (POST, PUT, PATCH, DELETE) must send the value of the `csrftoken` cookie in an `X-CSRFToken` header, or Django answers 403.
 
@@ -156,6 +159,9 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 | `POSTGRES_PORT` | No | `5432` |
 | `RESUME_FILES_DIR` | No | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume |
 | `AWS_PROFILE` | No | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container |
+| `MATCHING_QUEUE_BACKEND` | On AWS, set `sqs` | `local` |
+| `MATCHING_SQS_QUEUE_URL` | When the backend is `sqs` | Empty |
+| `AWS_DEFAULT_REGION` or `AWS_REGION` | Set to the SQS queue region on AWS | The SDK's configured default region |
 
 Importing a posting does not call AWS today (see Known limitations). `ComprehendClient` would use the `applysmart` profile, so to try it in Docker sign in first with `aws login --profile applysmart`.
 
@@ -169,12 +175,69 @@ Importing a posting does not call AWS today (see Known limitations). `Comprehend
 | `python manage.py migrate` | Applies migrations to the database |
 | `python manage.py runserver` | Starts the development server on port 8000 |
 | `python manage.py seed_students` | Creates the sample students that do not exist yet |
+| `python manage.py run_matching_worker` | Polls SQS for comparisons in an ECS worker task |
 
 `python -m applications.measure_extraction design` (or `held-out`) runs the job posting import over one folder of 15 sample postings in `applications/samples/` and prints how many fields it got right. It is plain Python and needs no database. [docs/evaluation/import-job-posting-accuracy.md](../docs/evaluation/import-job-posting-accuracy.md) explains the results.
 
+## Resume Matching and Gap Analysis
+
+Matching follows ADR-0006 and ADR-0007. The API hands each request to the Matching services, which validate both selections through their public subsystems. The worker retrieves documents with `applications.services.get_posting_details(student, record_id)` and `resumes.services.get_parsed_resume_text(student, resume_id)`. The second call is a pending integration contract. It accepts the owner scope and the resume ID as a string and returns the original text of an owned, successfully parsed resume, or `None`. Resumes must also expose the version as `Confirmed` in its list API before the frontend makes it selectable. Missing text or a missing service becomes an explicit processing failure.
+
+The plain-Python analysis uses a curated dictionary with word boundaries and deterministic rules for aliases, common priority headings, and local cues. Evidence comes from source excerpts. Text similarity is computed with scikit-learn 1.8.0 using TF-IDF over the pair and cosine similarity. The score appears as a percentage with one decimal place. Hiring and interview decisions depend on factors outside this score. The worker stores the score alongside qualifications in `ComparisonModel.result_data`. Older completed prototype records return `fitScore: null` and require a new run to show evidence. PostgreSQL uses the existing schema. See the [evaluation report](../docs/evaluation/matching-accuracy.md) for the score calculation and measured limitations.
+
+### Local verification and demo
+
+From the repository root, copy `.env.example` to `.env` if it does not exist, then run:
+
+```bash
+docker compose up --build
+docker compose run --rm backend python manage.py test matching
+docker compose run --rm backend python manage.py test
+docker compose run --rm --no-deps backend python -m matching.measure_accuracy
+```
+
+The default `local` backend uses an in-process worker and requires no AWS credentials. Use the local Compose commands for a development demonstration. In `frontend/`, run `npm ci`, `npm run dev`, `npm test`, `npm run build`, and `npm run lint`.
+
+1. Open `http://localhost:5173` and sign in as `maya.okafor` with the local demo password `applysmart-demo`.
+2. In Applications, create a record. Open **Fill from a job posting (optional)**, paste the full posting, click **Fill fields**, check the job title and employer, then click **Save application**. For a controlled demo posting, use:
+
+   ```text
+   Cloud Support Co-op
+   Company: Example Labs
+   Required qualifications:
+   - Python and SQL
+   Preferred qualifications:
+   - Docker
+   ```
+
+3. In **Resume Matching**, verify the saved posting appears. With the current Resumes increment, a newly uploaded resume stays **Processing** and Matching explains that a confirmed version is required. Run the fixture-backed success and retry tests to demonstrate the full flow on the current branch:
+
+   ```bash
+   docker compose run --rm backend python manage.py test matching.tests.ComparisonApiTests.test_queue_process_review_and_persist_real_result matching.tests.ComparisonApiTests.test_processing_failure_and_retry_then_success matching.tests.LocalQueueTests --verbosity 2
+   ```
+
+4. After Hira's service is integrated, upload and confirm a resume you own that mentions Python and SQL but omits Docker. Select the version and the saved posting in **Resume Matching**, click **Start Comparison**, and click **Refresh Status** until the result appears. Check the required Python and SQL matches, the preferred Docker gap, the original excerpts, and the fit score. The score depends on the exact resume and posting wording.
+5. To verify privacy, note the comparison ID from the browser's Network panel, sign out, and sign in as `daniel.reyes`. That student's request to `GET /api/matching/comparisons/<id>/` returns 404. The focused tests cover the same check for review and retry.
+
+### ECS and SQS handoff
+
+Use the deployable backend image for a separate ECS worker service on Fargate with `awsvpc` networking. The Terraform branch's web service runs Gunicorn. Override the worker container command with `["python", "manage.py", "run_matching_worker"]` and keep the image working directory, `/app`. Set the desired count to one and use the `awslogs` driver, the same VPC and PostgreSQL network access as the web service, and no load balancer or inbound application port. Give the worker access to the private backing store the public Resumes service needs after integration. Provide outbound HTTPS to the SQS endpoint using the VPC's egress or an SQS interface endpoint. [Fargate task definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)
+
+| Setting | Web producer | Worker |
+|---|---|---|
+| `MATCHING_QUEUE_BACKEND` | `sqs` | `sqs` |
+| `MATCHING_SQS_QUEUE_URL` | Exact HTTPS URL of the standard matching queue | Same URL |
+| `AWS_DEFAULT_REGION` | Queue region such as `ca-central-1` | Same region |
+| `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PORT` | Use the existing deployed RDS settings. Port defaults to `5432` | Same settings |
+| `POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY` | Existing ECS secrets | Same secrets |
+| ECS task role on the queue ARN | `sqs:SendMessage` | `sqs:ReceiveMessage`, `sqs:DeleteMessage` |
+
+Attach the SQS permissions to the application task roles through `taskRoleArn`. The ECS execution role continues to handle image pulls, startup secrets, and logs. Use the SDK's ECS task credentials with no static AWS keys or `AWS_PROFILE`. Use server-side encryption with SQS-managed keys, or include the applicable KMS permissions if the deployment uses a customer-managed key. Apply database migrations before starting the worker. [ECS task IAM role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html) · [SQS IAM actions](https://docs.aws.amazon.com/service-authorization/latest/reference/list_sqs.html) · [SQS encryption and IAM](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-least-privilege-policy.html)
+
+The API submits a comparison ID after PostgreSQL commits. The worker long-polls for one message at a time with a 20-second wait and a 120-second visibility timeout. It claims the row for the same window and acknowledges only after a final state is stored, when the row is already terminal or gone, or when the message is malformed. Redelivery can reclaim an expired claim. An older worker's result cannot overwrite a reclaimed attempt. Invalid documents and analysis failures become student-visible failures and **Retry Comparison** starts a fresh attempt. Database and SQS errors leave messages available for redelivery. Configure a dead-letter queue and monitor its depth, message age, and the worker logs. A process interruption between the database commit and enqueue can leave a queued row without a message. The local queue is in memory, so restarting the web process can also interrupt in-flight local work. [SQS visibility and redelivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
+
 ## Known limitations
 
-- Only `accounts/`, `applications/` and `resumes/` have code. `matching/` and `recommendations/` are empty.
 - Application records can be created and listed, not changed or deleted.
 - `resumeId` and `resumeName` are stored as the frontend sends them. Nothing checks them against the student's resume versions yet.
 - Resume versions can be uploaded and listed, not renamed, made primary, replaced or deleted, and no endpoint returns a stored file.
