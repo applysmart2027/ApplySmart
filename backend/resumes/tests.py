@@ -24,17 +24,14 @@ from .domain import (
     ResumeUpload,
     ResumeValidationError,
 )
+from .sample_files import RESUME_LINES, make_docx, make_pdf
 from .storage import LocalFileStorage
 
-PDF = b'%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n'
+PDF = make_pdf()
 
 
 def docx_bytes():
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, 'w') as package:
-        package.writestr('[Content_Types].xml', '<Types/>')
-        package.writestr('word/document.xml', '<w:document/>')
-    return buffer.getvalue()
+    return make_docx(RESUME_LINES)
 
 
 def upload(file_name='Cloud resume.pdf', content=PDF, size_bytes=None, version_name='Cloud'):
@@ -113,7 +110,7 @@ class UploadResumeApiTests(StorageFolderTestCase):
         self.assertEqual(response.json(), body)
         self.assertEqual(self.stored_files(), [])
 
-    def test_student_uploads_a_resume_and_finds_it_processing_in_their_list(self):
+    def test_student_uploads_a_resume_and_finds_it_in_their_list(self):
         self.client.force_login(self.maya)
 
         created = self.post()
@@ -122,7 +119,7 @@ class UploadResumeApiTests(StorageFolderTestCase):
         self.assertEqual(created.status_code, 201)
         version = created.json()
         self.assertEqual(version['versionName'], 'Cloud and DevOps')
-        self.assertEqual(version['parseStatus'], 'Processing')
+        self.assertEqual(version['parseStatus'], 'Needs review')
         self.assertFalse(version['isPrimary'])
         self.assertRegex(version['uploaded'], r'^\d{4}-\d{2}-\d{2}$')
         self.assertEqual(listed.json(), [version])
@@ -136,6 +133,7 @@ class UploadResumeApiTests(StorageFolderTestCase):
         response = self.post(file_name='Resume.docx', content=docx_bytes())
 
         self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()['parseStatus'], 'Needs review')
 
     def test_unsupported_file_is_refused_and_nothing_is_stored(self):
         self.client.force_login(self.maya)

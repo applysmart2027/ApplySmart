@@ -8,7 +8,7 @@ from matching.api import (
     ComparisonResultView,
     RetryComparisonView,
 )
-from resumes.api import ResumeVersionsView
+from resumes.api import ConfirmResumeView, ResumeFileView, ResumeVersionsView, ResumeVersionView
 
 
 # Reports only that the process is up, so a database outage does not make the
@@ -23,6 +23,9 @@ urlpatterns = [
     path('api/applications/', ApplicationRecordsView.as_view()),
     path('api/applications/import-posting/', JobPostingImportView.as_view()),
     path('api/resumes/', ResumeVersionsView.as_view()),
+    path('api/resumes/<int:version_id>/', ResumeVersionView.as_view()),
+    path('api/resumes/<int:version_id>/file/', ResumeFileView.as_view()),
+    path('api/resumes/<int:version_id>/confirm/', ConfirmResumeView.as_view()),
 
     path(
         'api/matching/comparisons/',
