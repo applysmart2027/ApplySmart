@@ -41,7 +41,9 @@ Open http://localhost:5173 and sign in as `maya.okafor` or `daniel.reyes` with t
 
 - [Architecture Release plan](docs/planning/architecture-release-plan.md): the proposed architecture, the Create Application Record increments, and the decisions still open.
 - [Iteration 4 plan](docs/planning/iteration-4-inception-plan.md): goals, architecture, increments, and open decisions for the Inception UI prototype.
-- [Architecture decision records](docs/adr/): why the stack, styling, folder structure, and state ownership are what they are.
+- [Architecture decision records](docs/adr/): why the stack, styling, folder structure, state ownership and AWS deployment are what they are.
+- [Terraform](terraform/README.md): how to create the AWS environment, push the backend image and destroy it again.
+- [Import Job Posting accuracy](docs/evaluation/import-job-posting-accuracy.md): how well the posting import fills each field on 30 Job Bank postings.
 
 ## Working in this repository
 
