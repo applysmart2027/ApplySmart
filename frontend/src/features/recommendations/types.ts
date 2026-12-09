@@ -41,3 +41,16 @@ export type RecentApplication = {
   status: string;
   date: string;
 };
+
+export interface UpcomingDeadline {
+  applicationId: number;
+  jobTitle: string;
+  employer: string;
+  deadline: string;
+}
+
+export interface ProgressSummary {
+  countsByStage: Record<string, number>;
+  responseRate: number;
+  upcomingDeadlines: UpcomingDeadline[];
+}

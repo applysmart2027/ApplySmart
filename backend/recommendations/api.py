@@ -69,3 +69,30 @@ class RecommendationPreferencesView(APIView):
             RecommendationPreferencesSerializer.to_json(preferences),
             status=status.HTTP_200_OK,
         )
+
+class ProgressSummarySerializer(serializers.Serializer):
+    @staticmethod
+    def to_json(progress):
+        return {
+            'countsByStage': progress.counts_by_stage,
+            'responseRate': progress.response_rate,
+            'upcomingDeadlines': [
+                {
+                    'applicationId': item.application_id,
+                    'jobTitle': item.job_title,
+                    'employer': item.employer,
+                    'deadline': item.deadline.isoformat(),
+                }
+                for item in progress.upcoming_deadlines
+            ],
+        }
+
+
+class ProgressSummaryView(APIView):
+    def get(self, request):
+        student = accounts.current_student(request)
+        progress = services.get_progress(student)
+
+        return Response(
+            ProgressSummarySerializer.to_json(progress)
+        )

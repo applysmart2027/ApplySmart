@@ -1,8 +1,8 @@
 import { csrfToken } from '../../shared/csrf';
-import type { RecommendationPreferences } from './types';
+import type { RecommendationPreferences, ProgressSummary } from './types';
 
 const PREFERENCES_URL = '/api/recommendations/preferences/';
-
+const PROGRESS_URL = '/api/recommendations/progress/';
 
 async function readJson(response: Response) {
   if (response.status === 403) window.location.reload();
@@ -33,4 +33,8 @@ export async function savePreferences(
   });
 
   return readJson(response);
+}
+
+export async function getProgressSummary(): Promise<ProgressSummary> {
+  return readJson(await fetch(PROGRESS_URL));
 }
