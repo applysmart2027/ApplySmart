@@ -9,7 +9,7 @@ from matching.api import (
     RetryComparisonView,
 )
 from resumes.api import ConfirmResumeView, ResumeFileView, ResumeVersionsView, ResumeVersionView
-
+from recommendations.api import (RecommendationPreferencesView, ProgressSummaryView,)
 
 # Reports only that the process is up, so a database outage does not make the
 # load balancer restart healthy backend tasks.
@@ -26,7 +26,14 @@ urlpatterns = [
     path('api/resumes/<int:version_id>/', ResumeVersionView.as_view()),
     path('api/resumes/<int:version_id>/file/', ResumeFileView.as_view()),
     path('api/resumes/<int:version_id>/confirm/', ConfirmResumeView.as_view()),
-
+    path(
+        'api/recommendations/preferences/',
+        RecommendationPreferencesView.as_view(),
+    ),
+    path(
+        'api/recommendations/progress/',
+        ProgressSummaryView.as_view(),
+    ),
     path(
         'api/matching/comparisons/',
         ComparisonsView.as_view(),
