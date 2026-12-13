@@ -1,8 +1,8 @@
-import { useEffect, useState,  } from 'react';
+import { useEffect, useState  } from 'react';
 import { Link } from 'react-router';
 import { sampleRecommendations } from './sampleData';
 import './recommendations.css';
-import type { RecommendationPreferences } from './types';
+import type { RecommendationPreferences, Recommendation } from './types';
 import { getPreferences } from './api';
 
 export function RecommendationsPage() {
@@ -17,6 +17,43 @@ export function RecommendationsPage() {
 
   const searchText = search.trim().toLowerCase();
 
+  function getFitScore(job: Recommendation) {
+    if (!preferences) return 0;
+    let score = 0;
+
+    if (preferences.jobTypes.includes(job.workType)) {
+      score++;
+    }
+    if (
+      preferences.locations.some((location) =>
+        job.location.toLowerCase().includes(location.trim().toLowerCase()),
+      )
+    ){
+      score++;
+    }
+    if (
+      preferences.industries.some(
+        (industry) =>
+          job.industry.toLowerCase() === industry.trim().toLowerCase(),
+      )
+    ) {
+      score++;
+    }
+    if (preferences.experienceLevels.includes(job.experienceLevel)) {
+      score++;
+    }
+    return score;
+  }
+
+  const hasPreferences =
+    preferences !== null &&
+    (
+      preferences.jobTypes.length > 0 ||
+      preferences.locations.length > 0 ||
+      preferences.industries.length > 0 ||
+      preferences.experienceLevels.length > 0
+    );
+
   const filteredRecommendations = sampleRecommendations.filter((job) => {
     if (!preferences) return false;
     const matchesSearch = [
@@ -28,35 +65,10 @@ export function RecommendationsPage() {
       job.experienceLevel,
     ].some((value) => value.toLowerCase().includes(searchText));
 
-    const matchesJobType =
-      preferences.jobTypes.length === 0 ||
-      preferences.jobTypes.includes(job.workType);
-
-    const matchesLocation =
-      preferences.locations.length === 0 ||
-      preferences.locations.some((location) =>
-        job.location.toLowerCase().includes(location.trim().toLowerCase()),
-      );
-
-    const matchesIndustry =
-      preferences.industries.length === 0 ||
-      preferences.industries.some(
-        (industry) =>
-          job.industry.toLowerCase() === industry.trim().toLowerCase(),
-      );
-
-    const matchesExperience =
-      preferences.experienceLevels.length === 0 ||
-      preferences.experienceLevels.includes(job.experienceLevel);
-
     return (
-      matchesSearch &&
-      matchesJobType &&
-      matchesLocation &&
-      matchesIndustry &&
-      matchesExperience
+      matchesSearch && (!hasPreferences || getFitScore(job) > 0)
     );
-  });
+  }).sort((a, b) => getFitScore(b) - getFitScore(a));
   
   return (
     <section className="recommendations-page">
