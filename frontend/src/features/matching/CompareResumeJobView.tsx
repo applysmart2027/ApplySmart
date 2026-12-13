@@ -2,42 +2,42 @@ import type { FormEvent } from 'react';
 
 import { PageHeader } from '../../shared/ui/PageHeader';
 
-import { sampleJobPostings } from './sampleData';
-
-import type { ResumeRef } from './types';
+import type { JobPostingRef, ResumeRef } from './types';
 import type { MatchingErrors } from './validation';
-
 
 type CompareResumeJobViewProps = {
   resumes: ResumeRef[];
+  jobPostings: JobPostingRef[];
   resumeId: string;
   jobPostingId: string;
   errors: MatchingErrors;
-  simulateFailure: boolean;
+  loading: boolean;
+  choicesFailed: boolean;
+  busy: boolean;
+  problem: string;
   onResumeChange: (resumeId: string) => void;
   onJobPostingChange: (jobPostingId: string) => void;
-  onSimulateFailureChange: (value: boolean) => void;
   onStart: () => void;
   onCancel: () => void;
 };
 
-
 // Screen where the student selects the resume and job posting to compare
 export function CompareResumeJobView({
   resumes,
+  jobPostings,
   resumeId,
   jobPostingId,
   errors,
-  simulateFailure,
+  loading,
+  choicesFailed,
+  busy,
+  problem,
   onResumeChange,
   onJobPostingChange,
-  onSimulateFailureChange,
   onStart,
   onCancel,
 }: CompareResumeJobViewProps) {
-  function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onStart();
   }
@@ -51,127 +51,87 @@ export function CompareResumeJobView({
 
       <h2>Compare Resume to Job</h2>
 
-      <form
-        className="matching-form panel"
-        onSubmit={handleSubmit}
-      >
-        <label className="field">
-          Resume
-
+      <form className="matching-form panel" onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="matching-resume">Resume</label>
           <select
+            id="matching-resume"
             value={resumeId}
-            onChange={(event) =>
-              onResumeChange(event.target.value)
-            }
+            disabled={loading || choicesFailed || busy}
+            onChange={(event) => onResumeChange(event.target.value)}
             aria-invalid={Boolean(errors.resumeId)}
-            aria-describedby={
-              errors.resumeId
-                ? 'resume-error'
-                : undefined
-            }
+            aria-describedby={errors.resumeId ? 'resume-error' : undefined}
           >
-            <option value="">
-              Select a resume...
-            </option>
+            <option value="">Select a resume...</option>
 
             {resumes.map((resume) => (
-              <option
-                key={resume.id}
-                value={resume.id}
-              >
+              <option key={resume.id} value={resume.id}>
                 {resume.name}
               </option>
             ))}
           </select>
-
           {errors.resumeId && (
-            <span
-              id="resume-error"
-              className="field-error"
-            >
+            <span id="resume-error" className="field-error">
               {errors.resumeId}
             </span>
           )}
-        </label>
+        </div>
 
-        <label className="field">
-          Job Posting
-
+        <div className="field">
+          <label htmlFor="matching-job-posting">Job Posting</label>
           <select
+            id="matching-job-posting"
             value={jobPostingId}
-            onChange={(event) =>
-              onJobPostingChange(
-                event.target.value,
-              )
-            }
-            aria-invalid={Boolean(
-              errors.jobPostingId,
-            )}
-            aria-describedby={
-              errors.jobPostingId
-                ? 'job-posting-error'
-                : undefined
-            }
+            disabled={loading || choicesFailed || busy}
+            onChange={(event) => onJobPostingChange(event.target.value)}
+            aria-invalid={Boolean(errors.jobPostingId)}
+            aria-describedby={errors.jobPostingId ? 'job-posting-error' : undefined}
           >
-            <option value="">
-              Select a job posting...
-            </option>
+            <option value="">Select a job posting...</option>
 
-            {sampleJobPostings.map((job) => (
-              <option
-                key={job.id}
-                value={job.id}
-              >
+            {jobPostings.map((job) => (
+              <option key={job.id} value={job.id} disabled={!job.hasPostingText}>
                 {job.title} - {job.company}
+                {!job.hasPostingText && ' (posting text required)'}
               </option>
             ))}
           </select>
-
           {errors.jobPostingId && (
-            <span
-              id="job-posting-error"
-              className="field-error"
-            >
+            <span id="job-posting-error" className="field-error">
               {errors.jobPostingId}
             </span>
           )}
-        </label>
+        </div>
 
-        <p className="matching-help">
-          Both a resume and job posting are required
-          before starting.
-        </p>
+        {loading && <p role="status">Loading your resumes and saved job postings…</p>}
+        {choicesFailed && (
+          <p role="alert">Your selections could not be loaded. Reload the page to try again.</p>
+        )}
+        {!loading && !choicesFailed && resumes.length === 0 && (
+          <p className="matching-help">
+            A confirmed resume is required. Check your version in My Resumes.
+          </p>
+        )}
+        {!loading && !choicesFailed && jobPostings.every((job) => !job.hasPostingText) && (
+          <p className="matching-help">
+            Save an application with the full job posting text to compare it.
+          </p>
+        )}
+        {problem && <p role="alert">{problem}</p>}
 
         <div className="matching-actions">
           <button
             className="button button-primary"
             type="submit"
+            disabled={loading || choicesFailed || busy}
           >
             Start Comparison
           </button>
 
-          <button
-            className="button"
-            type="button"
-            onClick={onCancel}
-          >
+          <button className="button" type="button" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
         </div>
-
-        <label className="prototype-control">
-          <input
-            type="checkbox"
-            checked={simulateFailure}
-            onChange={(event) =>
-              onSimulateFailureChange(
-                event.target.checked,
-              )
-            }
-          />
-
-          Simulate processing failure
-        </label>
       </form>
     </section>
   );

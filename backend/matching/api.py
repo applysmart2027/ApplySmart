@@ -1,3 +1,5 @@
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,9 +10,8 @@ from . import services
 
 
 class CreateComparisonSerializer(serializers.Serializer):
-    resumeId = serializers.CharField(allow_blank=True)
-    jobPostingId = serializers.CharField(allow_blank=True)
-    simulateFailure = serializers.BooleanField(default=False)
+    resumeId = serializers.CharField(allow_blank=True, max_length=32)
+    jobPostingId = serializers.CharField(allow_blank=True, max_length=32)
 
 
 def comparison_to_json(result):
@@ -19,6 +20,7 @@ def comparison_to_json(result):
         'resumeId': result.resume_id,
         'jobPostingId': result.job_posting_id,
         'status': result.status.value,
+        'fitScore': result.fit_score,
         'matchedQualifications': [
             {
                 'qualification': {
@@ -29,7 +31,7 @@ def comparison_to_json(result):
                 },
                 'resumeEvidence': match.resume_evidence,
             }
-            for match in result.matched_qualifications
+            for match in result.matched_qualifications if result.fit_score is not None
         ],
         'qualificationGaps': [
             {
@@ -41,7 +43,7 @@ def comparison_to_json(result):
                 },
                 'reason': gap.reason,
             }
-            for gap in result.qualification_gaps
+            for gap in result.qualification_gaps if result.fit_score is not None
         ],
         'failureReason': result.failure_reason,
     }
@@ -66,7 +68,6 @@ class ComparisonsView(APIView):
                 student=accounts.current_student(request),
                 resume_id=serializer.validated_data['resumeId'],
                 job_posting_id=serializer.validated_data['jobPostingId'],
-                simulate_failure=serializer.validated_data['simulateFailure'],
             )
         except services.ComparisonValidationError as error:
             return Response(
@@ -80,6 +81,7 @@ class ComparisonsView(APIView):
         )
 
 
+@method_decorator(never_cache, name='dispatch')
 class ComparisonResultView(APIView):
     def get(self, request, comparison_id):
         try:
@@ -108,6 +110,8 @@ class RetryComparisonView(APIView):
                 {'detail': 'Comparison not found.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        except services.ComparisonValidationError as error:
+            return Response(error.field_errors, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(
             comparison_to_json(result),

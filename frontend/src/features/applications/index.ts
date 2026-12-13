@@ -6,6 +6,7 @@ import { DeleteApplicationPage } from './DeleteApplicationPage';
 import { EditApplicationPage } from './EditApplicationPage';
 
 export { ApplicationsProvider } from './ApplicationsProvider';
+export { listApplications } from './api';
 
 export const applicationsRoutes: RouteObject[] = [
   { path: 'applications', Component: ApplicationsListPage },

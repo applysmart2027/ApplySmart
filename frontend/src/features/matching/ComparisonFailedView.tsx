@@ -4,6 +4,9 @@ type ComparisonFailedViewProps = {
   resumeName: string;
   jobTitle: string;
   company: string;
+  busy: boolean;
+  problem: string;
+  failureReason: string;
   onRetry: () => void;
   onChooseDifferent: () => void;
   onBack: () => void;
@@ -14,6 +17,9 @@ export function ComparisonFailedView({
   resumeName,
   jobTitle,
   company,
+  busy,
+  problem,
+  failureReason,
   onRetry,
   onChooseDifferent,
   onBack,
@@ -26,9 +32,7 @@ export function ComparisonFailedView({
       />
 
       <div className="matching-card panel">
-        <p className="matching-status matching-status-failed">
-          Status: Failed
-        </p>
+        <p className="matching-status matching-status-failed">Status: Failed</p>
 
         <dl className="matching-details">
           <div>
@@ -44,29 +48,19 @@ export function ComparisonFailedView({
           </div>
         </dl>
 
-        <p className="matching-help">
-          Your selected resume and job posting were kept. You can retry the
-          comparison or choose different inputs.
-        </p>
+        <p className="matching-help">{failureReason || 'Comparison could not be completed.'}</p>
+        {problem && <p role="alert">{problem}</p>}
 
         <div className="matching-actions">
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={onRetry}
-          >
+          <button className="button button-primary" type="button" onClick={onRetry} disabled={busy}>
             Retry Comparison
           </button>
 
-          <button
-            className="button"
-            type="button"
-            onClick={onChooseDifferent}
-          >
+          <button className="button" type="button" onClick={onChooseDifferent} disabled={busy}>
             Choose Different Resume / Job
           </button>
 
-          <button className="button" type="button" onClick={onBack}>
+          <button className="button" type="button" onClick={onBack} disabled={busy}>
             Back
           </button>
         </div>

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "01-cloud-platform",
+    "posting": "Minimum requirements:\n- AWS\n- Docker and Kubernetes\nPreferred qualifications:\n- Terraform",
+    "resume": "Deployed class projects on Amazon Web Services. Packaged a lab service with Docker. No Kubernetes experience.",
+    "matches": {"aws": "Required", "docker": "Required"},
+    "gaps": {"kubernetes": "Required", "terraform": "Preferred"}
+  },
+  {
+    "id": "02-dotnet-developer",
+    "posting": "Required: C# and .NET. Preferred: SQL.",
+    "resume": "Wrote a C sharp inventory application using ASP.NET Core. Stored document snapshots in PostgreSQL.",
+    "matches": {"csharp": "Required", "dotnet": "Required"},
+    "gaps": {"sql": "Preferred"}
+  },
+  {
+    "id": "03-ui-developer",
+    "posting": "You must have JavaScript experience. React components are a plus.",
+    "resume": "Implemented a Java scheduling tool. Wrote React components for a separate student club site.",
+    "matches": {"react": "Preferred"},
+    "gaps": {"javascript": "Required"}
+  },
+  {
+    "id": "04-data-analysis",
+    "posting": "Required skills\nPython and pandas\nPreferred: Tableau and data visualization.",
+    "resume": "Cleaned survey exports with Python and pandas. Coursework included data visualisation.",
+    "matches": {"python": "Required", "pandas": "Required", "data-visualization": "Preferred"},
+    "gaps": {"tableau": "Preferred"}
+  },
+  {
+    "id": "05-network-operations",
+    "posting": "Requirements: TCP/IP, DNS and network troubleshooting. Wireshark experience is preferred.",
+    "resume": "Resolved Domain Name System issues and performed network troubleshooting during help desk shifts.",
+    "matches": {"dns": "Required", "network-troubleshooting": "Required"},
+    "gaps": {"tcp-ip": "Required", "wireshark": "Preferred"}
+  },
+  {
+    "id": "06-security-operations",
+    "posting": "Required: incident response and SIEM. Preferred: Splunk and CompTIA Security+.",
+    "resume": "Wrote after-action notes for a security incident handling exercise. Reviewed course logs in Splunk.",
+    "matches": {"incident-response": "Required", "splunk": "Preferred"},
+    "gaps": {"siem": "Required", "security-plus": "Preferred"}
+  },
+  {
+    "id": "07-field-service",
+    "posting": "Must have a valid driver's licence and customer service experience. First aid is an asset.",
+    "resume": "Provided customer support at the reception desk. Completed a first-aid course.",
+    "matches": {"customer-service": "Required", "first-aid": "Preferred"},
+    "gaps": {"drivers-license": "Required"}
+  },
+  {
+    "id": "08-documentation",
+    "posting": "Required qualifications: technical writing and teamwork. Benefits: the staff geology club meets to study ruby gemstones.",
+    "resume": "Wrote technical documentation for student onboarding. Coordinated team collaboration on a writing project.",
+    "matches": {"technical-writing": "Required", "teamwork": "Required"},
+    "gaps": {}
+  },
+  {
+    "id": "09-identical-skill-summary",
+    "posting": "Python and SQL",
+    "resume": "Python and SQL",
+    "matches": {"python": "Unspecified", "sql": "Unspecified"},
+    "gaps": {}
+  },
+  {
+    "id": "10-unrelated-field",
+    "posting": "Required: Kubernetes. Preferred: Terraform.",
+    "resume": "Carpentry, cabinetry, sanding.",
+    "matches": {},
+    "gaps": {"kubernetes": "Required", "terraform": "Preferred"}
+  },
+  {
+    "id": "11-backend-services",
+    "posting": "Experience using Go with Docker is required. Linux would be a plus.",
+    "resume": "Implemented a Golang web service and ran it in Docker for a software laboratory.",
+    "matches": {"go": "Required", "docker": "Required"},
+    "gaps": {"linux": "Preferred"}
+  },
+  {
+    "id": "12-ambiguous-verbs",
+    "posting": "React to requests quickly. Go on site when needed. We value written communication. ETL is optional.",
+    "resume": "Excel at editing short reports for the public. Practised written communication as a volunteer.",
+    "matches": {"communication": "Unspecified"},
+    "gaps": {"etl": "Preferred"}
+  },
+  {
+    "id": "13-bilingual-support",
+    "posting": "Required: bilingual and customer service. Preferred: a college diploma.",
+    "resume": "Demonstrated fluency in both English and French while providing client support. Completed a post-secondary diploma.",
+    "matches": {"bilingual": "Required", "customer-service": "Required", "college-diploma": "Preferred"},
+    "gaps": {}
+  },
+  {
+    "id": "14-build-automation",
+    "posting": "Required: Java and Git. Preferred: GitHub Actions.",
+    "resume": "Reviewed changes using Git version control and maintained GitHub Actions workflows for a JavaScript package.",
+    "matches": {"git": "Required", "github-actions": "Preferred"},
+    "gaps": {"java": "Required"}
+  },
+  {
+    "id": "15-cloud-delivery",
+    "posting": "Required skills: GCP and continuous integration and delivery. Azure is nice-to-have.",
+    "resume": "Created CI/CD jobs and released a team project on Google Cloud Platform.",
+    "matches": {"gcp": "Required", "ci-cd": "Required"},
+    "gaps": {"azure": "Preferred"}
+  },
+  {
+    "id": "16-api-development",
+    "posting": "Essential: Node.js and REST APIs. Preferred skills: C++.",
+    "resume": "Built RESTful web services in NodeJS. Used C# for a class assignment.",
+    "matches": {"nodejs": "Required", "rest": "Required"},
+    "gaps": {"cpp": "Preferred"}
+  },
+  {
+    "id": "17-service-desk",
+    "posting": "Required: Jira, ITIL, and service desk ticket triage. Preferred: time management.",
+    "resume": "Used Jira for service desk ticket triage and assigned urgent cases to the support lead.",
+    "matches": {"jira": "Required", "ticket-triage": "Required"},
+    "gaps": {"itil": "Required", "time-management": "Preferred"}
+  },
+  {
+    "id": "18-reporting",
+    "posting": "Required: Microsoft Excel, Power Query and Power BI. Familiarity with SQL is not required.",
+    "resume": "Consolidated Excel spreadsheets with Power Query. Published weekly dashboards in PowerBI.",
+    "matches": {"excel": "Required", "power-query": "Required", "power-bi": "Required"},
+    "gaps": {"sql": "Preferred"}
+  },
+  {
+    "id": "19-infrastructure-support",
+    "posting": "Minimum qualifications: Linux and a bachelor's degree. Preferred qualifications: remote desktop support and PowerShell.",
+    "resume": "Ran Linux training labs, helped students solve remote desktop issues and automated tasks in PowerShell.",
+    "matches": {"linux": "Required", "remote-desktop-support": "Preferred", "powershell": "Preferred"},
+    "gaps": {"bachelors-degree": "Required"}
+  },
+  {
+    "id": "20-security-and-networking",
+    "posting": "Required: IAM and firewalls. Preferred: VPN. Responsibilities: document all changes.",
+    "resume": "Configured a lab firewall. Wrote a how-to guide on identity & access management and virtual private networks.",
+    "matches": {"iam": "Required", "firewalls": "Required", "vpn": "Preferred"},
+    "gaps": {}
+  }
+]

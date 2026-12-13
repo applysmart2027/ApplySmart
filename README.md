@@ -1,6 +1,6 @@
 # ApplySmart
 
-ApplySmart helps students keep track of their job, internship, and co-op applications and see how their resumes line up with the postings they apply to. The `frontend/` folder holds the React interface. It signs students in through the backend and keeps each student's application records and uploaded resumes there; the other screens still run on hard-coded sample data. The `backend/` folder holds the Django project and its PostgreSQL database, which run in Docker; so far the backend handles sign-in, a health check, saving and listing application records, reading job details from a pasted posting, and uploading and listing resume versions.
+ApplySmart helps students track job, internship, and co-op applications and compare resumes with saved job postings. The React frontend uses the Django backend for sign-in, Applications, Resumes, and Matching. PostgreSQL stores application records, resume versions, and comparison results.
 
 ## Functional areas and owners
 
@@ -33,7 +33,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and sign in as `maya.okafor` or `daniel.reyes` with the password `applysmart-demo`. These are sample accounts the backend creates when it starts. Application records you create and resumes you upload are saved; the other areas still use sample data.
+Open http://localhost:5173 and sign in as `maya.okafor` or `daniel.reyes` with the password `applysmart-demo`. These are local sample accounts the backend creates when it starts.
+
+Matching shows qualification evidence and a fit score that measures text similarity. It uses the confirmed resume text from SCRUM-415. The [backend guide](backend/README.md#resume-matching-and-gap-analysis) covers the local API demonstration and the merged AWS worker configuration. The [evaluation report](docs/evaluation/matching-accuracy.md) gives the measured results for 20 synthetic resume and posting pairs.
 
 [frontend/README.md](frontend/README.md) lists every script and the checks to run before a pull request. [backend/README.md](backend/README.md) explains what each backend app is for, where code goes, and how to run its tests.
 
