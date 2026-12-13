@@ -1,54 +1,57 @@
 # ApplySmart backend
 
-The Django project serves ApplySmart's React frontend. It handles project settings, sign-in in `accounts/`, saved applications and posting import in `applications/`, resume parsing and confirmation in `resumes/`, and resume-to-posting comparisons in `matching/`. Docker Compose runs it with a PostgreSQL 18 database.
+The Django project serves ApplySmart's React frontend. It handles project settings, sign-in in `accounts/`, saved applications and posting import in `applications/`, resume parsing and confirmation in `resumes/`, resume-to-posting comparisons in `matching/`, and recommendations and application progress in `recommendations/`. Docker Compose runs it with a PostgreSQL 18 database.
 
 ## Apps
 
 Each app is one subsystem from ADR-0006. The root README lists who owns each one.
 
-| App | Responsible for |
-|---|---|
-| `accounts/` | Sign-in, sign-out and the signed-in student that the other apps work for |
-| `applications/` | A student's application records |
-| `resumes/` | Resume files, versions and parsing |
-| `matching/` | Comparing a resume with a job posting: match score, covered and missing requirements |
-| `recommendations/` | Job recommendations, progress analytics and follow-up reminders |
+| App                | Responsible for                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `accounts/`        | Sign-in, sign-out and the signed-in student that the other apps work for             |
+| `applications/`    | A student's application records                                                      |
+| `resumes/`         | Resume files, versions and parsing                                                   |
+| `matching/`        | Comparing a resume with a job posting: match score, covered and missing requirements |
+| `recommendations/` | Job recommendations, progress analytics and follow-up reminders                      |
 
 Work only in your own app. To use another app's data, call a function in its `services.py` and agree with its owner what it returns; never import its models or repository.
 
 ## Endpoints
 
-| Request | Answer |
-|---|---|
-| `GET /api/health/` | 200 and `{"status": "ok"}` |
-| `GET /api/session/` | 200 and the signed-in student as `{"id", "name", "email"}`, or 403 when nobody is signed in. It also sets the `csrftoken` cookie |
-| `POST /api/session/` with `{"username", "password"}` | 200, the student, and a session cookie. 400 when a field is missing or the username or password is wrong |
-| `DELETE /api/session/` | 204, and the student is signed out |
-| `GET /api/applications/` | 200 and the signed-in student's application records, oldest first |
-| `POST /api/applications/` with a record | 201 and the saved record with its `id`. 400 with one message per invalid field, keyed by the JSON field name |
-| `POST /api/applications/import-posting/` with `{"postingText"}` | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when the extraction service can't be reached. Each error is `{"detail": message}` |
-| `GET /api/resumes/` | 200 and the signed-in student's resume versions, oldest first |
-| `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, parsed: `Needs review`, or `Failed` with a `failureReason`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions |
-| `GET /api/resumes/<id>/` | 200 and the version with its parsed `sections` and `skills`. 404 with `{"detail": "Resume not found."}` when the version doesn't exist or belongs to another student |
-| `GET /api/resumes/<id>/file/` | 200 and the uploaded file: a PDF opens in the page, a DOCX downloads. 404 as above |
-| `POST /api/resumes/<id>/confirm/` | 200 and the version, now `Confirmed`. 404 as above. 409 with `{"detail": reason}` unless the version is `Needs review` |
-| `POST /api/matching/comparisons/` with `{"resumeId", "jobPostingId"}` | 202 and the queued comparison. 400 with selection errors keyed by field name |
-| `GET /api/matching/comparisons/<id>/` | 200 and the owner's status, evidence, gaps, and numeric `fitScore` when available. 404 when the result is unavailable to the student |
-| `POST /api/matching/comparisons/<id>/retry/` | 202 and a new comparison for an owned failed attempt, or the existing comparison for any other status. 400 when the original selections are unavailable. 404 when the attempt is unavailable to the student |
+| Request                                                                   | Answer                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health/`                                                        | 200 and `{"status": "ok"}`                                                                                                                                                                                                                                                                                                                   |
+| `GET /api/session/`                                                       | 200 and the signed-in student as `{"id", "name", "email"}`, or 403 when nobody is signed in. It also sets the `csrftoken` cookie                                                                                                                                                                                                             |
+| `POST /api/session/` with `{"username", "password"}`                      | 200, the student, and a session cookie. 400 when a field is missing or the username or password is wrong                                                                                                                                                                                                                                     |
+| `DELETE /api/session/`                                                    | 204, and the student is signed out                                                                                                                                                                                                                                                                                                           |
+| `GET /api/applications/`                                                  | 200 and the signed-in student's application records, oldest first                                                                                                                                                                                                                                                                            |
+| `POST /api/applications/` with a record                                   | 201 and the saved record with its `id`. 400 with one message per invalid field, keyed by the JSON field name                                                                                                                                                                                                                                 |
+| `POST /api/applications/import-posting/` with `{"postingText"}`           | 200 and the fields found in the posting: `{"jobTitle", "employer", "location", "deadline", "skills"}`, with `""` or `[]` for any not found. Nothing is saved. 400 when the text is empty or over 20,000 characters, 422 when no job details are found, 503 when the extraction service can't be reached. Each error is `{"detail": message}` |
+| `GET /api/resumes/`                                                       | 200 and the signed-in student's resume versions, oldest first                                                                                                                                                                                                                                                                                |
+| `POST /api/resumes/` as multipart form data with `file` and `versionName` | 201 and the new version, parsed: `Needs review`, or `Failed` with a `failureReason`. 400 with `{"file": reason}` or `{"versionName": reason}`. 409 with `{"detail": reason}` when the student already has 10 versions                                                                                                                        |
+| `GET /api/resumes/<id>/`                                                  | 200 and the version with its parsed `sections` and `skills`. 404 with `{"detail": "Resume not found."}` when the version doesn't exist or belongs to another student                                                                                                                                                                         |
+| `GET /api/resumes/<id>/file/`                                             | 200 and the uploaded file: a PDF opens in the page, a DOCX downloads. 404 as above                                                                                                                                                                                                                                                           |
+| `POST /api/resumes/<id>/confirm/`                                         | 200 and the version, now `Confirmed`. 404 as above. 409 with `{"detail": reason}` unless the version is `Needs review`                                                                                                                                                                                                                       |
+| `POST /api/matching/comparisons/` with `{"resumeId", "jobPostingId"}`     | 202 and the queued comparison. 400 with selection errors keyed by field name                                                                                                                                                                                                                                                                 |
+| `GET /api/matching/comparisons/<id>/`                                     | 200 and the owner's status, evidence, gaps, and numeric `fitScore` when available. 404 when the result is unavailable to the student                                                                                                                                                                                                         |
+| `POST /api/matching/comparisons/<id>/retry/`                              | 202 and a new comparison for an owned failed attempt, or the existing comparison for any other status. 400 when the original selections are unavailable. 404 when the attempt is unavailable to the student                                                                                                                                  |
+| `GET /api/recommendations/preferences/`                                   | 200 and the signed-in student's saved preferences, or empty lists when no preferences have been saved                                                                                                                                                                                                                                        |
+| `POST /api/recommendations/preferences/`                                  | 200 and the saved preferences. 400 when the submitted data is invalid                                                                                                                                                                                                                                                                        |
+| `GET /api/recommendations/progress/`                                      | 200 and the signed-in student's progress summary with `countsByStage`, `responseRate` and `upcomingDeadlines`                                                                                                                                                                                                                                |
 
 Every endpoint needs a signed-in student unless its view sets `permission_classes = [AllowAny]`; `REST_FRAMEWORK` in `settings.py` makes that the default. A browser request that changes data (POST, PUT, PATCH, DELETE) must send the value of the `csrftoken` cookie in an `X-CSRFToken` header, or Django answers 403.
 
 An application record is JSON with these fields. The API adds `id` to the records it returns. The rules and error messages match the frontend's `validation.ts`.
 
-| Field | Accepts |
-|---|---|
-| `jobTitle`, `employer` | Any text; required |
-| `postingUrl` | A web address starting with `http://` or `https://`, or an empty string |
-| `status` | `Saved`, `Applied`, `Interview`, `Offer`, `Rejected` or `Withdrawn` |
-| `deadline` | A date like `2026-11-30`, or an empty string |
-| `contactEmail` | An address like `name@example.com`, or an empty string |
-| `contactName`, `notes`, `resumeId`, `resumeName`, `location`, `postingText` | Any text, or an empty string |
-| `skills` | A list of strings, or an empty list |
+| Field                                                                       | Accepts                                                                 |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `jobTitle`, `employer`                                                      | Any text; required                                                      |
+| `postingUrl`                                                                | A web address starting with `http://` or `https://`, or an empty string |
+| `status`                                                                    | `Saved`, `Applied`, `Interview`, `Offer`, `Rejected` or `Withdrawn`     |
+| `deadline`                                                                  | A date like `2026-11-30`, or an empty string                            |
+| `contactEmail`                                                              | An address like `name@example.com`, or an empty string                  |
+| `contactName`, `notes`, `resumeId`, `resumeName`, `location`, `postingText` | Any text, or an empty string                                            |
+| `skills`                                                                    | A list of strings, or an empty list                                     |
 
 `location`, `postingText` and `skills` are filled when the student imports a posting. The Matching app reads them with `get_posting_details(student, record_id)` from `applications/services.py`, which returns the student's own record or `None`.
 
@@ -103,9 +106,9 @@ To know which student a request is for, call `current_student(request)` from `ac
 
 There is no registration. `docker compose up` runs `python manage.py seed_students`, which creates two students if they do not exist yet:
 
-| Username | Name |
-|---|---|
-| `maya.okafor` | Maya Okafor |
+| Username       | Name         |
+| -------------- | ------------ |
+| `maya.okafor`  | Maya Okafor  |
 | `daniel.reyes` | Daniel Reyes |
 
 Both use the password `applysmart-demo`. Running the command again changes nothing.
@@ -114,13 +117,13 @@ Both use the password `applysmart-demo`. Running the command again changes nothi
 
 Every app has the same five files, one per layer of ADR-0006.
 
-| File | Put here | Example in `applications/` |
-|---|---|---|
-| `api.py` | HTTP endpoints: read the request, call a service, return JSON | `POST /api/applications/` |
-| `services.py` | One function per use case. It checks the student may do this and coordinates the work | `create_application_record(student, draft)` |
-| `domain.py` | Business rules in plain Python, with no Django imports | "Job title is required" |
-| `repository.py` | Functions that save and load through the models and return domain objects | `save(record)` |
-| `models.py` | Database tables as Django models | `ApplicationRecordModel` |
+| File            | Put here                                                                              | Example in `applications/`                  |
+| --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `api.py`        | HTTP endpoints: read the request, call a service, return JSON                         | `POST /api/applications/`                   |
+| `services.py`   | One function per use case. It checks the student may do this and coordinates the work | `create_application_record(student, draft)` |
+| `domain.py`     | Business rules in plain Python, with no Django imports                                | "Job title is required"                     |
+| `repository.py` | Functions that save and load through the models and return domain objects             | `save(record)`                              |
+| `models.py`     | Database tables as Django models                                                      | `ApplicationRecordModel`                    |
 
 `api.py` calls `services.py`. `services.py` calls `domain.py` and `repository.py`. `repository.py` uses `models.py` and builds objects from `domain.py`. `domain.py` imports none of the other four.
 
@@ -128,11 +131,11 @@ An app that calls an outside service keeps that call in one extra file, so tests
 
 ## Common changes
 
-| Change | Where |
-|---|---|
-| Fix or add a business rule | `domain.py` in your app |
-| Add a field to a table | `models.py`, then run `python manage.py makemigrations <app>` and commit the new file in `<app>/migrations/` |
-| Add an endpoint | The view in `api.py`, and its path in `applysmart/urls.py` |
+| Change                     | Where                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Fix or add a business rule | `domain.py` in your app                                                                                      |
+| Add a field to a table     | `models.py`, then run `python manage.py makemigrations <app>` and commit the new file in `<app>/migrations/` |
+| Add an endpoint            | The view in `api.py`, and its path in `applysmart/urls.py`                                                   |
 
 ## Run with Docker
 
@@ -191,40 +194,40 @@ Put the tests for your app in `<app>/tests.py`, as `accounts/tests.py` does. The
 
 `applysmart/settings.py` reads every value from environment variables. Django stops with a `KeyError` when a required one is missing. With Docker, the values come from `.env`, and `compose.yaml` sets `POSTGRES_HOST` to `db`.
 
-| Variable | Required | Default |
-|---|---|---|
-| `DJANGO_SECRET_KEY` | Yes | |
-| `POSTGRES_PASSWORD` | Yes | |
-| `DJANGO_DEBUG` | No | Off; set `1` to turn on |
-| `DJANGO_ALLOWED_HOSTS` | No | Empty; a comma-separated list |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | No | Empty; a comma-separated list of full origins such as `https://example.cloudfront.net`. Needed on AWS, where Django sees HTTP but the browser uses HTTPS |
-| `DJANGO_SECURE_COOKIES` | No | Off; set `1` to send the session and CSRF cookies over HTTPS only, as on AWS |
-| `POSTGRES_DB` | No | `applysmart` |
-| `POSTGRES_USER` | No | `applysmart` |
-| `POSTGRES_HOST` | No | `localhost` |
-| `POSTGRES_PORT` | No | `5432` |
-| `RESUME_STORAGE` | No | `local`; set `s3` to keep resume files in a private S3 bucket |
-| `RESUME_FILES_DIR` | No | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume |
-| `RESUME_S3_BUCKET` | When `RESUME_STORAGE` is `s3` | |
-| `AWS_PROFILE` | No | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container |
-| `MATCHING_QUEUE_BACKEND` | On AWS, set `sqs` | `local` |
-| `MATCHING_SQS_QUEUE_URL` | When the backend is `sqs` | Empty |
-| `AWS_DEFAULT_REGION` or `AWS_REGION` | Set to the SQS queue region on AWS | The SDK's configured default region |
+| Variable                             | Required                           | Default                                                                                                                                                  |
+| ------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DJANGO_SECRET_KEY`                  | Yes                                |                                                                                                                                                          |
+| `POSTGRES_PASSWORD`                  | Yes                                |                                                                                                                                                          |
+| `DJANGO_DEBUG`                       | No                                 | Off; set `1` to turn on                                                                                                                                  |
+| `DJANGO_ALLOWED_HOSTS`               | No                                 | Empty; a comma-separated list                                                                                                                            |
+| `DJANGO_CSRF_TRUSTED_ORIGINS`        | No                                 | Empty; a comma-separated list of full origins such as `https://example.cloudfront.net`. Needed on AWS, where Django sees HTTP but the browser uses HTTPS |
+| `DJANGO_SECURE_COOKIES`              | No                                 | Off; set `1` to send the session and CSRF cookies over HTTPS only, as on AWS                                                                             |
+| `POSTGRES_DB`                        | No                                 | `applysmart`                                                                                                                                             |
+| `POSTGRES_USER`                      | No                                 | `applysmart`                                                                                                                                             |
+| `POSTGRES_HOST`                      | No                                 | `localhost`                                                                                                                                              |
+| `POSTGRES_PORT`                      | No                                 | `5432`                                                                                                                                                   |
+| `RESUME_STORAGE`                     | No                                 | `local`; set `s3` to keep resume files in a private S3 bucket                                                                                            |
+| `RESUME_FILES_DIR`                   | No                                 | `backend/resume_files/`, which git ignores. `compose.yaml` sets `/data/resumes`, a Docker volume                                                         |
+| `RESUME_S3_BUCKET`                   | When `RESUME_STORAGE` is `s3`      |                                                                                                                                                          |
+| `AWS_PROFILE`                        | No                                 | `compose.yaml` sets `applysmart` and shares your `.aws` folder with the container                                                                        |
+| `MATCHING_QUEUE_BACKEND`             | On AWS, set `sqs`                  | `local`                                                                                                                                                  |
+| `MATCHING_SQS_QUEUE_URL`             | When the backend is `sqs`          | Empty                                                                                                                                                    |
+| `AWS_DEFAULT_REGION` or `AWS_REGION` | Set to the SQS queue region on AWS | The SDK's configured default region                                                                                                                      |
 
 Importing a posting does not call AWS today (see Known limitations). `ComprehendClient` would use the `applysmart` profile, so to try it in Docker sign in first with `aws login --profile applysmart`.
 
 ## Django commands
 
-| Command | What it does |
-|---|---|
-| `python manage.py check` | Finds mistakes in settings and models without running anything |
-| `python manage.py test` | Runs every test in files whose name starts with `test` |
-| `python manage.py makemigrations <app>` | Writes a migration file for model changes in that app |
-| `python manage.py migrate` | Applies migrations to the database |
-| `python manage.py runserver` | Starts the development server on port 8000 |
-| `python manage.py seed_students` | Creates the sample students that do not exist yet |
+| Command                                     | What it does                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------- |
+| `python manage.py check`                    | Finds mistakes in settings and models without running anything   |
+| `python manage.py test`                     | Runs every test in files whose name starts with `test`           |
+| `python manage.py makemigrations <app>`     | Writes a migration file for model changes in that app            |
+| `python manage.py migrate`                  | Applies migrations to the database                               |
+| `python manage.py runserver`                | Starts the development server on port 8000                       |
+| `python manage.py seed_students`            | Creates the sample students that do not exist yet                |
 | `python manage.py measure_section_accuracy` | Measures how well parsing sorts the sample resumes into sections |
-| `python manage.py run_matching_worker` | Polls SQS for comparisons in an ECS worker task |
+| `python manage.py run_matching_worker`      | Polls SQS for comparisons in an ECS worker task                  |
 
 `python -m applications.measure_extraction design` (or `held-out`) runs the job posting import over one folder of 15 sample postings in `applications/samples/` and prints how many fields it got right. It is plain Python and needs no database. [docs/evaluation/import-job-posting-accuracy.md](../docs/evaluation/import-job-posting-accuracy.md) explains the results.
 
@@ -275,16 +278,16 @@ The December 8 local HTTP smoke test used the same synthetic DOCX and posting. I
 
 Terraform PR #8 configures the standard `applysmart-matching` queue in `us-east-2`, a Fargate web service, a dedicated Fargate worker, and a private resume bucket. Both services use the same backend image and RDS database. The web task applies migrations and starts Gunicorn. The worker runs `python manage.py run_matching_worker` with no inbound port. The tasks share settings and use separate application IAM roles. [Terraform configuration and deployment guide](../terraform/README.md)
 
-| Setting | Web producer | Worker |
-|---|---|---|
-| `MATCHING_QUEUE_BACKEND` | `sqs` | `sqs` |
-| `MATCHING_SQS_QUEUE_URL` | Exact HTTPS URL of the standard matching queue | Same URL |
-| `AWS_DEFAULT_REGION` | `us-east-2` in the merged Terraform | Same region |
-| `RESUME_STORAGE`, `RESUME_S3_BUCKET` | `s3` and the Terraform-managed private bucket | Same settings |
-| `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PORT` | Use the existing deployed RDS settings. Port defaults to `5432` | Same settings |
-| `POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY` | Existing ECS secrets | Same secrets |
-| ECS task role on the queue ARN | `sqs:SendMessage` | `sqs:ReceiveMessage`, `sqs:DeleteMessage` |
-| ECS task role on objects in the private resume bucket | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` | `s3:GetObject` |
+| Setting                                                          | Web producer                                                    | Worker                                    |
+| ---------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------- |
+| `MATCHING_QUEUE_BACKEND`                                         | `sqs`                                                           | `sqs`                                     |
+| `MATCHING_SQS_QUEUE_URL`                                         | Exact HTTPS URL of the standard matching queue                  | Same URL                                  |
+| `AWS_DEFAULT_REGION`                                             | `us-east-2` in the merged Terraform                             | Same region                               |
+| `RESUME_STORAGE`, `RESUME_S3_BUCKET`                             | `s3` and the Terraform-managed private bucket                   | Same settings                             |
+| `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PORT` | Use the existing deployed RDS settings. Port defaults to `5432` | Same settings                             |
+| `POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY`                         | Existing ECS secrets                                            | Same secrets                              |
+| ECS task role on the queue ARN                                   | `sqs:SendMessage`                                               | `sqs:ReceiveMessage`, `sqs:DeleteMessage` |
+| ECS task role on objects in the private resume bucket            | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`               | `s3:GetObject`                            |
 
 The SDK receives credentials from each ECS task role. SCRUM-415 stores original uploads under `resumes/` in the private S3 bucket and the parsed text in PostgreSQL. Matching reads the stored text through the Resumes service. The execution role supplies the image, startup secrets, and logs. [ECS task IAM role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)
 
