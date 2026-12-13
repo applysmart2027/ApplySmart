@@ -1,6 +1,7 @@
 from datetime import date
 from unittest import mock
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.contrib.auth.models import User
 from applications.domain import ApplicationRecord, Contact
 from . import services
 from .domain import calculate_progress
@@ -135,3 +136,69 @@ class ProgressServiceTests(SimpleTestCase):
 
         list_records.assert_called_once_with(student)
         self.assertEqual(progress.counts_by_stage['Applied'], 1)
+
+
+class ProgressSummaryApiTests(TestCase):
+
+    def setUp(self):
+        self.student = User.objects.create_user('student')
+        self.other = User.objects.create_user('other')
+
+    def create_record(self, user, title, stage, deadline=''):
+        self.client.force_login(user)
+
+        response = self.client.post(
+            '/api/applications/',
+            {
+                'jobTitle': title,
+                'employer': 'Deloitte',
+                'status': stage,
+                'deadline': deadline,
+            },
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+    def test_progress_requires_sign_in(self):
+        response = self.client.get('/api/recommendations/progress/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_empty_progress(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get('/api/recommendations/progress/')
+        data = response.json()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(sum(data['countsByStage'].values()), 0)
+        self.assertEqual(data['responseRate'], 0.0)
+        self.assertEqual(data['upcomingDeadlines'], [])
+
+    def test_progress_only_includes_students_records(self):
+        self.create_record(
+            self.student,
+            'Cloud Developer Intern',
+            'Applied',
+            '2099-01-15',
+        )
+
+        self.create_record(self.student, 'Software Developer', 'Interview')
+        self.create_record(self.other, 'Private Job', 'Offer')
+
+        self.client.force_login(self.student)
+
+        response = self.client.get('/api/recommendations/progress/')
+        data = response.json()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data['countsByStage']['Applied'], 1)
+        self.assertEqual(data['countsByStage']['Interview'], 1)
+        self.assertEqual(data['countsByStage']['Offer'], 0)
+        self.assertEqual(data['responseRate'], 50.0)
+        self.assertEqual(len(data['upcomingDeadlines']), 1)
+        self.assertEqual(
+            data['upcomingDeadlines'][0]['jobTitle'],
+            'Cloud Developer Intern',
+        )
