@@ -1,24 +1,63 @@
-import { useState } from 'react';
+import { useEffect, useState,  } from 'react';
 import { Link } from 'react-router';
 import { sampleRecommendations } from './sampleData';
 import './recommendations.css';
+import type { RecommendationPreferences } from './types';
+import { getPreferences } from './api';
 
 export function RecommendationsPage() {
   const [search, setSearch] = useState('');
+  const [preferences, setPreferences] =useState<RecommendationPreferences | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => { getPreferences().then((data) => {
+    setPreferences(data);
+  }).catch(() => {
+    setError(true);
+  }); }, []);
 
   const searchText = search.trim().toLowerCase();
 
-  const filteredRecommendations = sampleRecommendations.filter((job) =>
-  [
-    job.title,
-    job.company,
-    job.location,
-    job.industry,
-    job.workType,
-    job.experienceLevel,
-  ].some((value) => value.toLowerCase().includes(searchText)),
-  );
+  const filteredRecommendations = sampleRecommendations.filter((job) => {
+    if (!preferences) return false;
+    const matchesSearch = [
+      job.title,
+      job.company,
+      job.location,
+      job.industry,
+      job.workType,
+      job.experienceLevel,
+    ].some((value) => value.toLowerCase().includes(searchText));
 
+    const matchesJobType =
+      preferences.jobTypes.length === 0 ||
+      preferences.jobTypes.includes(job.workType);
+
+    const matchesLocation =
+      preferences.locations.length === 0 ||
+      preferences.locations.some((location) =>
+        job.location.toLowerCase().includes(location.trim().toLowerCase()),
+      );
+
+    const matchesIndustry =
+      preferences.industries.length === 0 ||
+      preferences.industries.some(
+        (industry) =>
+          job.industry.toLowerCase() === industry.trim().toLowerCase(),
+      );
+
+    const matchesExperience =
+      preferences.experienceLevels.length === 0 ||
+      preferences.experienceLevels.includes(job.experienceLevel);
+
+    return (
+      matchesSearch &&
+      matchesJobType &&
+      matchesLocation &&
+      matchesIndustry &&
+      matchesExperience
+    );
+  });
+  
   return (
     <section className="recommendations-page">
       <div className="recommendations-top-nav">
@@ -72,8 +111,14 @@ export function RecommendationsPage() {
         </label>
       </div>
 
-      <div className="recommendation-list">
-        {filteredRecommendations.length === 0 ? (
+      <div className="recommendation-list"> 
+        {error ? (
+          <p role="alert">
+          Failed to load recommendation preferences.
+          </p>
+        ) : !preferences ? (
+            <p role="status">Loading recommendations...</p>
+        ) : filteredRecommendations.length === 0 ? (
           <div className="empty-state panel">
             <h2>No recommended jobs found</h2>
             <p>

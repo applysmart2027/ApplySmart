@@ -27,7 +27,7 @@ export function ProgressSummaryPage() {
   const stages = progress?.countsByStage;
   const count = (stage: string) => stages?.[stage] ?? 0;
   const total = STAGES.reduce((sum, stage) => sum + count(stage), 0);
-  const maximum = Math.max(1, ...STAGES.map(count));
+  const maximum = Math.max(1, total);
   const upcomingDeadlines = progress?.upcomingDeadlines ?? [];
   const metrics = [
     {
