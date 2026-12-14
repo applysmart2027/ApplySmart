@@ -407,3 +407,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Application Progress Summary PDF print styling */
+@media print {
+  body:has(.progress-page) .shell-header,
+  body:has(.progress-page) .shell-nav,
+  body:has(.progress-page) .skip-link,
+  .progress-page .recommendations-top-nav,
+  .progress-page .page-header-actions,
+  .progress-page .progress-application-link {
+    display: none !important;
+  }
+
+  body:has(.progress-page) .shell {
+    display: block;
+    min-height: auto;
+  }
+
+  body:has(.progress-page) .shell-main {
+    padding: 0;
+    max-width: none;
+  }
+
+  .progress-page .progress-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .progress-page .recent-application-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .progress-page .progress-metric,
+  .progress-page .progress-bar-row,
+  .progress-page .recent-application-row {
+    break-inside: avoid;
+  }
+
+  .progress-page .progress-bar-fill {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

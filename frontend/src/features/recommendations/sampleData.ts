@@ -1,6 +1,4 @@
 import type {
-  ProgressMetrics,
-  RecentApplication,
   Recommendation,
   RecommendationPreferences,
   Reminder,
@@ -109,30 +107,5 @@ export const sampleReminders: Reminder[] = [
     relatedJob: 'Ubisoft - Developer Co-op',
     dueDate: '2026-11-21',
     completed: false,
-  },
-];
-
-export const sampleProgressMetrics: ProgressMetrics = {
-  applications: 34,
-  interviews: 7,
-  offers: 4,
-  inProgress: 20,
-  offerRate: 11,
-};
-
-export const sampleRecentApplications: RecentApplication[] = [
-  {
-    id: 'recent-1',
-    jobTitle: 'Cyber Security Intern',
-    company: 'Google',
-    status: 'Interview',
-    date: 'Oct 10, 2026',
-  },
-  {
-    id: 'recent-2',
-    jobTitle: 'Software Developer Co-op',
-    company: 'Apple',
-    status: 'Rejected',
-    date: 'Oct 7, 2026',
   },
 ];

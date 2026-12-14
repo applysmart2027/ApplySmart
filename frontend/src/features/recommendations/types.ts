@@ -26,22 +26,6 @@ export type Reminder = {
   completed: boolean;
 };
 
-export type ProgressMetrics = {
-  applications: number;
-  interviews: number;
-  offers: number;
-  inProgress: number;
-  offerRate: number;
-};
-
-export type RecentApplication = {
-  id: string;
-  jobTitle: string;
-  company: string;
-  status: string;
-  date: string;
-};
-
 export interface UpcomingDeadline {
   applicationId: number;
   jobTitle: string;
